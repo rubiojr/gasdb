@@ -67,35 +67,8 @@ func main() {
 	}
 	defer storage.Close()
 
-	// Spawn a goroutine to update daily prices 4 times per day
-	go func() {
-		updateInterval := 6 * 60 * 60 // 6 hours in seconds (4 times per day)
-		ticker := time.NewTicker(time.Duration(updateInterval) * time.Second)
-		defer ticker.Stop()
-
-		for {
-			log.Println("Updating prices")
-			if err := storage.UpdateDB(ctx); err != nil {
-				logger.Error("Error updating prices", "error", err)
-			} else {
-				logger.Info("Price update completed successfully")
-			}
-			log.Println("Prices deleting old records")
-			if err := storage.DeleteOldRecords(ctx, 2); err != nil {
-				logger.Error("Error deleting old records", "error", err)
-			} else {
-				logger.Info("Old records cleanup completed successfully")
-			}
-			log.Println("Prices vacuuming database")
-			if err := storage.VacuumDatabase(ctx); err != nil {
-				logger.Error("Error vacuuming database", "error", err)
-			} else {
-				logger.Info("Database vacuum completed successfully")
-			}
-
-			<-ticker.C
-		}
-	}()
+	// Spawn a goroutine to update prices 4 times per day, retrying sooner on failure.
+	go runPriceUpdates(ctx, storage, logger.Logger)
 
 	// Create router
 	r := chi.NewRouter()
@@ -304,4 +277,55 @@ func getFuelPrice(station *api.GasStation, fuelType string) float64 {
 	}
 
 	return price
+}
+
+const (
+	priceUpdateInterval = 6 * time.Hour
+	priceRetryMin       = 15 * time.Minute
+	priceRetryMax       = 2 * time.Hour
+)
+
+// runPriceUpdates refreshes prices periodically. Old records are only pruned
+// after a successful update, so an upstream outage never empties the database.
+func runPriceUpdates(ctx context.Context, storage *gasdb.Storage, logger *slog.Logger) {
+	retry := priceRetryMin
+	for {
+		next := priceUpdateInterval
+		if updatePrices(ctx, storage, logger) {
+			retry = priceRetryMin
+		} else {
+			next = retry
+			retry = min(retry*2, priceRetryMax)
+			logger.Warn("Price update failed, retrying", "in", next.String())
+		}
+
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(next):
+		}
+	}
+}
+
+func updatePrices(ctx context.Context, storage *gasdb.Storage, logger *slog.Logger) bool {
+	log.Println("Updating prices")
+	if err := storage.UpdateDB(ctx); err != nil {
+		logger.Error("Error updating prices, skipping cleanup", "error", err)
+		return false
+	}
+	logger.Info("Price update completed successfully")
+
+	log.Println("Prices deleting old records")
+	if err := storage.DeleteOldRecords(ctx, 2); err != nil {
+		logger.Error("Error deleting old records", "error", err)
+	} else {
+		logger.Info("Old records cleanup completed successfully")
+	}
+	log.Println("Prices vacuuming database")
+	if err := storage.VacuumDatabase(ctx); err != nil {
+		logger.Error("Error vacuuming database", "error", err)
+	} else {
+		logger.Info("Database vacuum completed successfully")
+	}
+	return true
 }
