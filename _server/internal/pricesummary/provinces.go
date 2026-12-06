@@ -9,7 +9,7 @@ import (
 
 type ProvincePrice struct {
 	Province string
-	Average  float64 // euros per litre, averaged across reporting stations
+	Average  float64 // euros per liter, averaged across reporting stations
 	Count    int
 }
 
@@ -27,7 +27,8 @@ func buildProvinceRankings(stations []api.GasStation) ProvinceRankings {
 	for i := range fuels {
 		fuels[i] = make(map[string]*Prices)
 	}
-	for _, station := range stations {
+	for i := range stations {
+		station := &stations[i]
 		province := strings.ToUpper(strings.Join(strings.Fields(station.Provincia), " "))
 		if province == "" {
 			continue
@@ -65,7 +66,8 @@ func rankProvinces(provinces map[string]*Prices) ProvinceRanking {
 		}
 		return prices[i].Average < prices[j].Average
 	})
-	limit := min(2, len(prices))
+	const provincesPerEnd = 2
+	limit := min(provincesPerEnd, len(prices))
 	cheapest := append([]ProvincePrice(nil), prices[:limit]...)
 	sort.SliceStable(prices, func(i, j int) bool { return prices[i].Average > prices[j].Average })
 	return ProvinceRanking{

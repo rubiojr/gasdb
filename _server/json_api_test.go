@@ -14,7 +14,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-chi/httprate"
 	"github.com/rubiojr/gasdb/internal/gasdb"
 	"github.com/rubiojr/gasdb/pkg/api"
 	"github.com/stretchr/testify/assert"
@@ -61,7 +60,7 @@ func saveAPIFixture(t *testing.T, storage *gasdb.Storage, data *api.GasStationLi
 func apiCall(t *testing.T, handler http.HandlerFunc, path string, response any) *httptest.ResponseRecorder {
 	t.Helper()
 	w := httptest.NewRecorder()
-	handler(w, httptest.NewRequest("GET", path, nil))
+	handler(w, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, http.NoBody))
 	require.Equal(t, "application/json; charset=utf-8", w.Header().Get("Content-Type"))
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), response), "%s", w.Body.String())
 	return w
@@ -113,7 +112,7 @@ func TestAPIStationsRejectInvalidAndOutsideCoordinates(t *testing.T) {
 		{Latitud: "0.4", Longitud: "0"},
 		{IDEESS: "valid", Latitud: "0.01", Longitud: "0"},
 	}
-	result := apiStations(stations, apiSearchQuery{RadiusKM: 5, Fuel: "gasolina95"})
+	result := apiStations(stations, &apiSearchQuery{RadiusKM: 5, Fuel: "gasolina95"})
 	require.Len(t, result, 1)
 	assert.Equal(t, "valid", result[0].ID)
 }
@@ -237,12 +236,24 @@ func TestJSONValidation(t *testing.T) {
 
 func TestJSONRateLimitResponse(t *testing.T) {
 	h := apiHandler{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
-	limiter := httprate.Limit(1, time.Minute, httprate.WithKeyFuncs(httprate.KeyByIP), httprate.WithLimitHandler(h.rateLimited))
-	handler := limiter(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) }))
-	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
-	w := httptest.NewRecorder()
-	handler.ServeHTTP(w, httptest.NewRequest("GET", "/api/stats", nil))
-	assert.Equal(t, 429, w.Code)
+	limiter := clientRateLimit(1, time.Minute, h.rateLimited)
+	handler := clientIPMiddleware(limiter(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})))
+	call := func(path, xff string) *httptest.ResponseRecorder {
+		r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, http.NoBody)
+		r.RemoteAddr = "127.0.0.1:4000"
+		r.Header.Set("X-Forwarded-For", xff)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		return w
+	}
+	require.Equal(t, http.StatusNoContent, call("/", "192.0.2.1").Code)
+	// Clients behind the same proxy get separate buckets.
+	require.Equal(t, http.StatusNoContent, call("/api/stats", "192.0.2.2").Code)
+	// The same client cannot change buckets by supplying an earlier XFF hop.
+	w := call("/api/stats", "198.51.100.5, 192.0.2.1")
+	assert.Equal(t, http.StatusTooManyRequests, w.Code)
 	assert.NotEmpty(t, w.Header().Get("Retry-After"))
 	var failure apiErrorResponse
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &failure))

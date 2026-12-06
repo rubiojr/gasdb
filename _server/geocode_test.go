@@ -77,7 +77,7 @@ func TestLocationPrefersCityOverProvince(t *testing.T) {
 			fmt.Fprint(w, `[{"lat":"41.7633842","lon":"-2.4642041","address":{"city":"Soria","state_district":"Soria"}}]`)
 			return
 		}
-		// The former settlement search returned this provincial centre, about
+		// The former settlement search returned this provincial center, about
 		// 28 km away from the city where the user expects to find stations.
 		fmt.Fprint(w, `[{"lat":"41.6012505","lon":"-2.7219380","address":{"state_district":"Soria"}}]`)
 	})

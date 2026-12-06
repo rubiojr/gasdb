@@ -10,7 +10,7 @@ import (
 )
 
 type RadiusSuggestion struct {
-	Radius int // kilometres
+	Radius int // kilometers
 	Count  int
 	URL    string
 }

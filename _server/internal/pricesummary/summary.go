@@ -10,7 +10,7 @@ import (
 	"github.com/rubiojr/gasdb/pkg/api"
 )
 
-// Prices contains prices in euros per litre, counting only valid positive prices.
+// Prices contains prices in euros per liter, counting only valid positive prices.
 type Prices struct {
 	Low, Average, High float64
 	Count              int
@@ -29,7 +29,8 @@ func Build(data *api.GasStationList, now time.Time) Summary {
 		return Summary{}
 	}
 	summary := Summary{Date: data.Fecha, Today: isToday(data.Fecha, now)}
-	for _, station := range data.ListaEESSPrecio {
+	for i := range data.ListaEESSPrecio {
+		station := &data.ListaEESSPrecio[i]
 		summary.Gasoline95.add(station.PrecioGasolina95E5)
 		summary.Gasoline98.add(station.PrecioGasolina98E5)
 		summary.Diesel.add(station.PrecioGasoleoA)

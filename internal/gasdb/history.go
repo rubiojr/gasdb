@@ -101,6 +101,7 @@ func (s *Storage) saveHistoricDate(ctx context.Context, date string, prices *api
 		return false, fmt.Errorf("encoding historical snapshot: %w", err)
 	}
 	// Recheck in the insert so a concurrent import cannot be overwritten.
+	//nolint:gosec // G202: Only fixed SQL fragments are combined; snapshot data is bound below.
 	query := fmt.Sprintf(historicPricesInsert, "?1", "?2") + `
 		WHERE NOT EXISTS (SELECT 1 FROM historic_prices WHERE date = ?1)`
 	res, err := s.db.ExecContext(ctx, query, date, data)

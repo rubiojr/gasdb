@@ -10,7 +10,16 @@ import (
 	"github.com/rubiojr/gasdb/pkg/api"
 )
 
-const jsonAPIVersion = 1
+const (
+	jsonAPIVersion = 1
+	apiStateOK     = "ok"
+
+	fuelGasoline95         = "gasolina95"
+	fuelGasoline98         = "gasolina98"
+	fuelDiesel             = "gasoleo"
+	fuelPremiumDiesel      = "gasoleoPremium"
+	fuelPremiumDieselLower = "gasoleopremium"
+)
 
 type apiMetadata struct {
 	APIVersion          int       `json:"api_version"`
@@ -36,11 +45,11 @@ type apiFuelPrices struct {
 
 func (p apiFuelPrices) forFuel(fuel string) *float64 {
 	switch fuel {
-	case "gasolina98":
+	case fuelGasoline98:
 		return p.Gasoline98
-	case "gasoleo":
+	case fuelDiesel:
 		return p.Diesel
-	case "gasoleoPremium":
+	case fuelPremiumDiesel:
 		return p.PremiumDiesel
 	default:
 		return p.Gasoline95

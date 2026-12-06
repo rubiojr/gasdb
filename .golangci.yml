@@ -1,6 +1,4 @@
 version: "2"
-run:
-  go: "1.22"
 linters:
   default: none
   enable:
@@ -66,9 +64,24 @@ linters:
           - gocyclo
           - mnd
         path: _test\.go
+      # Keep repeated fixtures and translated copy readable in place.
+      - linters:
+          - goconst
+          - lll
+        path: '(_test\.go$|(^|/)translations/)'
+      # The spelling dictionary is English, not Spanish.
+      - linters:
+          - misspell
+        path: '(^|/)translations/es\.go$'
       - linters:
           - gocritic
         text: 'unnecessaryDefer:'
+      # Templates accept translations by value; don't churn their signatures
+      # and generated code to satisfy the advisory parameter-size check.
+      - linters:
+          - gocritic
+        path: '(^|/)(home|station|map)\.go$'
+        text: 'hugeParam: t is heavy'
     paths:
       - third_party$
       - builtin$

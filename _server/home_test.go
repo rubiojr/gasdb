@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"testing"
@@ -26,7 +27,7 @@ func TestHomePriceSummary(t *testing.T) {
 	render := func(lang string) string {
 		t.Helper()
 		response := httptest.NewRecorder()
-		renderHome(response, httptest.NewRequest("GET", "/?lang="+lang, nil), storage, logger, translations.GetTranslations(lang))
+		renderHome(response, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/?lang="+lang, http.NoBody), storage, logger, translations.GetTranslations(lang))
 		assert.Equal(t, 200, response.Code)
 		return response.Body.String()
 	}

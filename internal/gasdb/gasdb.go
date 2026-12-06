@@ -223,6 +223,7 @@ const historicPricesInsert = `
 		FROM json_each(json_extract(%s, '$.ListaEESSPrecio')) AS station`
 
 func (s *Storage) CreateTrigger(ctx context.Context) error {
+	//nolint:gosec // G202: Trigger SQL is composed solely from fixed SQL fragments.
 	createTriggerSQL := `
 	CREATE TRIGGER IF NOT EXISTS insert_historic_prices
 	AFTER INSERT ON fuel_prices
@@ -816,19 +817,19 @@ type LocationLog struct {
 	LastSearch  time.Time
 }
 
-// GetLocationLogs retrieves location logs from the database
-// limit: maximum number of rows to return (0 for all)
-// orderBy: "count" for most searched or "time" for most recent
+// GetLocationLogs returns the most searched locations first. A nonpositive
+// limit returns all rows.
 func (s *Storage) GetLocationLogs(ctx context.Context, limit int) ([]LocationLog, error) {
-	query := `SELECT id, latitude, longitude, distance, search_count, search_time, last_search
-			  FROM location_logs
-			  ORDER BY search_count DESC `
+	const query = `SELECT id, latitude, longitude, distance, search_count, search_time, last_search
+			       FROM location_logs
+			       ORDER BY search_count DESC
+			       LIMIT ?`
 
-	if limit > 0 {
-		query += fmt.Sprintf("LIMIT %d", limit)
+	if limit <= 0 {
+		limit = -1 // SQLite treats a negative LIMIT as unlimited.
 	}
 
-	rows, err := s.db.QueryContext(ctx, query)
+	rows, err := s.db.QueryContext(ctx, query, limit)
 	if err != nil {
 		return nil, fmt.Errorf("error retrieving location logs: %w", err)
 	}

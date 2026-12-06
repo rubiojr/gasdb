@@ -30,12 +30,12 @@ func TestOverlayBuildUsesFreshTag(t *testing.T) {
 			require.NoError(t, err)
 			binary := filepath.Join(t.TempDir(), "server")
 			// Naked supplies its own linker flags. The overlay must still apply.
-			cmd := exec.Command("go", "build", "-ldflags", "-s -w", "-o", binary, ".")
+			cmd := exec.CommandContext(t.Context(), "go", "build", "-ldflags", "-s -w", "-o", binary, ".")
 			cmd.Dir = dir
 			cmd.Env = append(os.Environ(), "GOFLAGS=\"-overlay="+overlay+"\"", "GOWORK=off")
 			output, err := cmd.CombinedOutput()
 			require.NoError(t, err, "%s", output)
-			output, err = exec.Command(binary).CombinedOutput()
+			output, err = exec.CommandContext(t.Context(), binary).CombinedOutput()
 			require.NoError(t, err, "%s", output)
 			assert.Equal(t, tag, string(output))
 			contents, err := os.ReadFile(source)
@@ -46,7 +46,7 @@ func TestOverlayBuildUsesFreshTag(t *testing.T) {
 }
 
 func TestRunRejectsMissingCommandAndExistingOverlay(t *testing.T) {
-	assert.ErrorContains(t, run(nil), "usage:")
+	assert.ErrorContains(t, run(t.Context(), nil), "usage:")
 	t.Setenv("GOFLAGS", "-overlay=custom.json")
-	assert.ErrorContains(t, run([]string{"go", "build"}), "existing GOFLAGS -overlay")
+	assert.ErrorContains(t, run(t.Context(), []string{"go", "build"}), "existing GOFLAGS -overlay")
 }

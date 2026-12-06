@@ -7,6 +7,15 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/rubiojr/gasdb/_server/internal/search"
+)
+
+const (
+	languageSpanish = "es"
+	languageEnglish = "en"
+	apiLimitKey     = "limit"
+	apiDefaultLimit = 20
 )
 
 type apiSearchQuery struct {
@@ -21,15 +30,15 @@ type apiSearchQuery struct {
 }
 
 func parseAPIQuery(values url.Values) (apiSearchQuery, error) {
-	q := apiSearchQuery{Language: "es"}
-	if err := validateAPIKeys(values, "location", "lat", "lng", "radius", "fuel", "limit", "lang"); err != nil {
+	q := apiSearchQuery{Language: languageSpanish}
+	if err := validateAPIKeys(values, "location", "lat", "lng", "radius", "fuel", apiLimitKey, "lang"); err != nil {
 		return q, err
 	}
 	var err error
 	if q.RadiusKM, err = apiRadius(values.Get("radius")); err != nil {
 		return q, err
 	}
-	if q.Limit, err = apiLimit(values.Get("limit")); err != nil {
+	if q.Limit, err = apiLimit(values.Get(apiLimitKey)); err != nil {
 		return q, err
 	}
 	if q.Fuel, err = apiFuel(values.Get("fuel")); err != nil {
@@ -56,10 +65,10 @@ func validateAPIKeys(values url.Values, allowed ...string) error {
 
 func apiLanguage(raw string) (string, error) {
 	switch raw {
-	case "", "es":
-		return "es", nil
-	case "en":
-		return "en", nil
+	case "", languageSpanish:
+		return languageSpanish, nil
+	case languageEnglish:
+		return languageEnglish, nil
 	default:
 		return "", fmt.Errorf("lang must be en or es")
 	}
@@ -77,10 +86,10 @@ func (q *apiSearchQuery) readLocation(values url.Values) error {
 		return fmt.Errorf("provide location or both lat and lng")
 	}
 	var err error
-	if q.Lat, err = parseCoordinate(values.Get("lat"), 90); err != nil {
+	if q.Lat, err = parseCoordinate(values.Get("lat"), search.MaxLatitude); err != nil {
 		return fmt.Errorf("lat must be a finite number between -90 and 90")
 	}
-	if q.Lng, err = parseCoordinate(values.Get("lng"), 180); err != nil {
+	if q.Lng, err = parseCoordinate(values.Get("lng"), search.MaxLongitude); err != nil {
 		return fmt.Errorf("lng must be a finite number between -180 and 180")
 	}
 	return nil
@@ -99,7 +108,7 @@ func apiRadius(raw string) (float64, error) {
 
 func apiLimit(raw string) (int, error) {
 	if raw == "" {
-		return 20, nil
+		return apiDefaultLimit, nil
 	}
 	limit, err := strconv.Atoi(raw)
 	if err != nil || limit < 1 || limit > 100 {
@@ -110,23 +119,23 @@ func apiLimit(raw string) (int, error) {
 
 func apiFuel(raw string) (string, error) {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "", "gasolina95":
-		return "gasolina95", nil
-	case "gasolina98":
-		return "gasolina98", nil
-	case "gasoleo":
-		return "gasoleo", nil
-	case "gasoleopremium":
-		return "gasoleoPremium", nil
+	case "", fuelGasoline95:
+		return fuelGasoline95, nil
+	case fuelGasoline98:
+		return fuelGasoline98, nil
+	case fuelDiesel:
+		return fuelDiesel, nil
+	case fuelPremiumDieselLower:
+		return fuelPremiumDiesel, nil
 	default:
 		return "", fmt.Errorf("fuel must be gasolina95, gasolina98, gasoleo, or gasoleoPremium")
 	}
 }
 
-func (q apiSearchQuery) values() url.Values {
+func (q *apiSearchQuery) values() url.Values {
 	values := url.Values{
 		"radius": {strconv.FormatFloat(q.RadiusKM, 'f', -1, 64)},
-		"fuel":   {q.Fuel}, "limit": {strconv.Itoa(q.Limit)}, "lang": {q.Language},
+		"fuel":   {q.Fuel}, apiLimitKey: {strconv.Itoa(q.Limit)}, "lang": {q.Language},
 	}
 	if q.Location != "" {
 		values.Set("location", q.Location)
@@ -137,8 +146,8 @@ func (q apiSearchQuery) values() url.Values {
 	return values
 }
 
-func (q apiSearchQuery) webURL() string {
+func (q *apiSearchQuery) webURL() string {
 	values := q.values()
-	values.Del("limit")
+	values.Del(apiLimitKey)
 	return "/search?" + values.Encode()
 }

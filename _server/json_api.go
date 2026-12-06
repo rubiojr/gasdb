@@ -45,15 +45,15 @@ func (h apiHandler) search(w http.ResponseWriter, r *http.Request) {
 		h.writeError(w, http.StatusServiceUnavailable, "prices_unavailable", "Fuel price data is unavailable.")
 		return
 	}
-	nearby, err := h.storage.NearbyPrices(r.Context(), query.Lat, query.Lng, query.RadiusKM*1000)
+	nearby, err := h.storage.NearbyPrices(r.Context(), query.Lat, query.Lng, query.RadiusKM*metersPerKilometer)
 	if err != nil {
 		h.logger.Error("JSON nearby search failed", "error", err)
 		h.writeError(w, http.StatusInternalServerError, "search_failed", "Unable to search fuel stations.")
 		return
 	}
-	stations := apiStations(nearby, query)
+	stations := apiStations(nearby, &query)
 	response := apiSearchResponse{
-		State: "ok", Meta: meta, Query: query,
+		State: apiStateOK, Meta: meta, Query: query,
 		TotalStations: len(stations), Truncated: len(stations) > query.Limit,
 		Stations:          stations[:min(len(stations), query.Limit)],
 		RadiusSuggestions: []apiRadiusSuggestion{}, WebURL: query.webURL(),
@@ -87,14 +87,14 @@ func (h apiHandler) stats(w http.ResponseWriter, r *http.Request) {
 	}
 	summary := pricesummary.Build(data, time.Now())
 	response := apiStatsResponse{
-		State: "ok", Meta: meta, DataIsToday: summary.Today,
+		State: apiStateOK, Meta: meta, DataIsToday: summary.Today,
 		NationalPrices: map[string]apiPriceStats{
-			"gasolina95": priceAPIStats(summary.Gasoline95), "gasolina98": priceAPIStats(summary.Gasoline98),
-			"gasoleo": priceAPIStats(summary.Diesel), "gasoleoPremium": priceAPIStats(summary.PremiumDiesel),
+			fuelGasoline95: priceAPIStats(summary.Gasoline95), fuelGasoline98: priceAPIStats(summary.Gasoline98),
+			fuelDiesel: priceAPIStats(summary.Diesel), fuelPremiumDiesel: priceAPIStats(summary.PremiumDiesel),
 		},
 		ProvinceAverages: map[string]apiProvinceRanking{
-			"gasolina95": provinceAPIRanking(summary.Provinces.Gasoline95), "gasolina98": provinceAPIRanking(summary.Provinces.Gasoline98),
-			"gasoleo": provinceAPIRanking(summary.Provinces.Diesel), "gasoleoPremium": provinceAPIRanking(summary.Provinces.PremiumDiesel),
+			fuelGasoline95: provinceAPIRanking(summary.Provinces.Gasoline95), fuelGasoline98: provinceAPIRanking(summary.Provinces.Gasoline98),
+			fuelDiesel: provinceAPIRanking(summary.Provinces.Diesel), fuelPremiumDiesel: provinceAPIRanking(summary.Provinces.PremiumDiesel),
 		},
 	}
 	if !summary.Available {
@@ -109,7 +109,10 @@ func (h apiHandler) snapshot(ctx context.Context) (*api.GasStationList, apiMetad
 		h.logger.Error("JSON price snapshot unavailable", "error", err)
 		return nil, apiMetadata{}, err
 	}
-	meta := apiMetadata{APIVersion: jsonAPIVersion, Version: version.String(), GeneratedAt: time.Now().UTC(), PublishedAt: data.Fecha, PublicationTimezone: "Europe/Madrid"}
+	meta := apiMetadata{
+		APIVersion: jsonAPIVersion, Version: version.String(), GeneratedAt: time.Now().UTC(),
+		PublishedAt: data.Fecha, PublicationTimezone: "Europe/Madrid",
+	}
 	date, err := h.storage.GetLastUpdateDate(ctx)
 	if err != nil {
 		h.logger.Error("JSON snapshot storage date unavailable", "error", err)
@@ -149,14 +152,14 @@ func (h apiHandler) writeJSON(w http.ResponseWriter, status int, value any) {
 	}
 }
 
-func apiStations(stations []*api.GasStation, query apiSearchQuery) []apiStation {
+func apiStations(stations []*api.GasStation, query *apiSearchQuery) []apiStation {
 	result := make([]apiStation, 0, len(stations))
 	for _, station := range stations {
 		lat, lng, ok := search.StationCoordinates(station)
 		if !ok {
 			continue
 		}
-		distance := gpx.Distance2D(query.Lat, query.Lng, lat, lng, true) / 1000
+		distance := gpx.Distance2D(query.Lat, query.Lng, lat, lng, true) / metersPerKilometer
 		if distance > query.RadiusKM {
 			continue
 		}
@@ -166,14 +169,17 @@ func apiStations(stations []*api.GasStation, query apiSearchQuery) []apiStation 
 			Locality: station.Localidad, Municipality: station.Municipio, Province: station.Provincia,
 			PostalCode: station.CP, Hours: station.Horario, Lat: lat, Lng: lng, DistanceKM: distance,
 			Prices: stationAPIPrices(station),
-			Maps:   apiMapLinks{OSM: fmt.Sprintf("https://www.openstreetmap.org/?mlat=%s&mlon=%s&zoom=16", latStr, lngStr), GoogleMaps: fmt.Sprintf("https://www.google.com/maps?q=%s,%s", latStr, lngStr)},
+			Maps: apiMapLinks{
+				OSM:        fmt.Sprintf("https://www.openstreetmap.org/?mlat=%s&mlon=%s&zoom=16", latStr, lngStr),
+				GoogleMaps: fmt.Sprintf("https://www.google.com/maps?q=%s,%s", latStr, lngStr),
+			},
 		})
 	}
-	sort.SliceStable(result, func(i, j int) bool { return apiStationLess(result[i], result[j], query.Fuel) })
+	sort.SliceStable(result, func(i, j int) bool { return apiStationLess(&result[i], &result[j], query.Fuel) })
 	return result
 }
 
-func apiStationLess(a, b apiStation, fuel string) bool {
+func apiStationLess(a, b *apiStation, fuel string) bool {
 	priceA, priceB := a.Prices.forFuel(fuel), b.Prices.forFuel(fuel)
 	if (priceA == nil) != (priceB == nil) {
 		return priceA != nil

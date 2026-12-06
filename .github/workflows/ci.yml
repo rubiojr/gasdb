@@ -16,12 +16,19 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v5
       with:
-        go-version: '1.24'
-    
-    - name: golangci-lint
+        go-version-file: go.mod
+
+    - name: Lint GasDB
       uses: golangci/golangci-lint-action@v8
       with:
-        version: latest
+        version: v2.15.0
+        args: --timeout=5m
+
+    - name: Lint server
+      uses: golangci/golangci-lint-action@v8
+      with:
+        version: v2.15.0
+        working-directory: _server
         args: --timeout=5m
 
   test:

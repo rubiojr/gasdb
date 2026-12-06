@@ -13,12 +13,7 @@ func migrateCommand() *cli.Command {
 		Name:  "migrate",
 		Usage: "Migrate the fuel price database",
 		Flags: []cli.Flag{
-			&cli.StringFlag{
-				Name:     "db",
-				Usage:    "Database file",
-				Required: false,
-				Value:    "fuel_prices.db",
-			},
+			databaseFlag(),
 		},
 		Action: migrateAction,
 	}
@@ -26,6 +21,6 @@ func migrateCommand() *cli.Command {
 
 func migrateAction(c *cli.Context) error {
 	ctx := context.Background()
-	_, err := gasdb.NewStorageMigrate(ctx, c.String("db"), slog.New(slog.DiscardHandler))
+	_, err := gasdb.NewStorageMigrate(ctx, c.String(databaseFlagName), slog.New(slog.DiscardHandler))
 	return err
 }

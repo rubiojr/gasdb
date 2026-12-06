@@ -17,8 +17,12 @@ func buildVersion(release string, info *debug.BuildInfo) string {
 }
 
 func metadataVersion(info *debug.BuildInfo) string {
+	const (
+		developmentVersion  = "dev"
+		shortRevisionLength = 12
+	)
 	if info == nil {
-		return "dev"
+		return developmentVersion
 	}
 	var revision string
 	var dirty bool
@@ -34,9 +38,9 @@ func metadataVersion(info *debug.BuildInfo) string {
 		if info.Main.Version != "" && info.Main.Version != "(devel)" {
 			return info.Main.Version
 		}
-		return "dev"
+		return developmentVersion
 	}
-	result := "dev-" + revision[:min(12, len(revision))]
+	result := developmentVersion + "-" + revision[:min(shortRevisionLength, len(revision))]
 	if dirty {
 		result += "-dirty"
 	}

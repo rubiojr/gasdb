@@ -34,7 +34,7 @@ func TestFuelPriceAPI_TLS(t *testing.T) {
 			server.TLS = &tls.Config{
 				MinVersion:   tt.version,
 				MaxVersion:   tt.version,
-				CipherSuites: []uint16{tt.cipher},
+				CipherSuites: []uint16{tt.cipher}, //nolint:gosec // G402: A local test peer must exercise the legacy cipher.
 			}
 			server.StartTLS()
 			t.Cleanup(server.Close)
@@ -65,7 +65,9 @@ func TestFuelPriceAPI_TLS(t *testing.T) {
 				otherTransport.TLSClientConfig = &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}
 				t.Cleanup(otherTransport.CloseIdleConnections)
 				otherClient := &http.Client{Transport: otherTransport, Timeout: DefaultTimeout}
-				resp, err := otherClient.Get(server.URL)
+				req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL, http.NoBody)
+				require.NoError(t, err)
+				resp, err := otherClient.Do(req)
 				if resp != nil {
 					_ = resp.Body.Close()
 				}

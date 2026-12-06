@@ -30,12 +30,7 @@ func listNearbyCommand() *cli.Command {
 				Usage:    "Location to search",
 				Required: false,
 			},
-			&cli.StringFlag{
-				Name:     "db",
-				Usage:    "Database file",
-				Required: false,
-				Value:    "fuel_prices.db",
-			},
+			databaseFlag(),
 			&cli.Float64Flag{
 				Name:  "lat",
 				Usage: "Latitude of the location",
@@ -68,14 +63,14 @@ func listNearbyAction(c *cli.Context) error {
 	loc := c.String("location")
 
 	if loc != "" {
-		return listNearbyByName(c.String("db"), loc, radius)
+		return listNearbyByName(c.String(databaseFlagName), loc, radius)
 	}
 
 	if lat == 0 && lng == 0 {
 		return errors.New("location or latitude and longitude are required")
 	}
 
-	return listNearbyStations(c.String("db"), lat, lng, radius)
+	return listNearbyStations(c.String(databaseFlagName), lat, lng, radius)
 }
 
 func listNearbyByName(dbPath, name string, distanceKm float64) error {

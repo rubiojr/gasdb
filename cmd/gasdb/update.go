@@ -13,12 +13,7 @@ func updateCommand() *cli.Command {
 		Name:  "update",
 		Usage: "Update the fuel price database",
 		Flags: []cli.Flag{
-			&cli.StringFlag{
-				Name:     "db",
-				Usage:    "Database file",
-				Required: false,
-				Value:    "fuel_prices.db",
-			},
+			databaseFlag(),
 		},
 		Action: updateAction,
 	}
@@ -26,7 +21,7 @@ func updateCommand() *cli.Command {
 
 func updateAction(c *cli.Context) error {
 	ctx := context.Background()
-	storage, err := gasdb.NewStorage(ctx, c.String("db"), slog.New(slog.DiscardHandler))
+	storage, err := gasdb.NewStorage(ctx, c.String(databaseFlagName), slog.New(slog.DiscardHandler))
 	if err != nil {
 		return err
 	}

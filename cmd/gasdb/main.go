@@ -7,6 +7,16 @@ import (
 	"github.com/urfave/cli/v2"
 )
 
+const databaseFlagName = "db"
+
+func databaseFlag() *cli.StringFlag {
+	return &cli.StringFlag{
+		Name:  databaseFlagName,
+		Usage: "Database file",
+		Value: "fuel_prices.db",
+	}
+}
+
 func main() {
 	app := &cli.App{
 		Name:  "gasdb",

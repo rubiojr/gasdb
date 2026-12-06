@@ -6,6 +6,7 @@ import (
 	"html"
 	"io"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
@@ -30,7 +31,7 @@ func TestStationPage(t *testing.T) {
 	get := func(id, lang string) (int, string) {
 		t.Helper()
 		response := httptest.NewRecorder()
-		request := httptest.NewRequest("GET", "/station/"+id+"?lang="+lang, nil)
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/station/"+id+"?lang="+lang, http.NoBody)
 		renderStation(response, request, storage, logger, id, style, translations.GetTranslations(lang))
 		return response.Code, response.Body.String()
 	}

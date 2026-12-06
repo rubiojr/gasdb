@@ -15,12 +15,7 @@ func checkStatusCommand() *cli.Command {
 		Name:  "check-status",
 		Usage: "Check for days with missing fuel prices",
 		Flags: []cli.Flag{
-			&cli.StringFlag{
-				Name:     "db",
-				Usage:    "Database file",
-				Required: false,
-				Value:    "fuel_prices.db",
-			},
+			databaseFlag(),
 			&cli.StringFlag{
 				Name:     "start",
 				Usage:    "Start date (YYYY-MM-DD)",
@@ -38,7 +33,7 @@ func checkStatusCommand() *cli.Command {
 
 func checkStatusAction(c *cli.Context) error {
 	ctx := context.Background()
-	dbPath := c.String("db")
+	dbPath := c.String(databaseFlagName)
 	storage, err := gasdb.NewStorage(ctx, dbPath, slog.New(slog.DiscardHandler))
 	if err != nil {
 		return err

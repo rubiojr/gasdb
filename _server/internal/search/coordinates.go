@@ -5,9 +5,15 @@ import (
 	"github.com/rubiojr/gasdb/pkg/api"
 )
 
+// Geographic coordinate bounds in degrees.
+const (
+	MaxLatitude  = 90
+	MaxLongitude = 180
+)
+
 // StationCoordinates applies the same validity rules to HTML results, JSON
 // results, and wider-radius counts. Comparisons also reject NaN and infinities.
-func StationCoordinates(station *api.GasStation) (float64, float64, bool) {
+func StationCoordinates(station *api.GasStation) (lat, lng float64, ok bool) {
 	if station == nil {
 		return 0, 0, false
 	}
@@ -15,9 +21,9 @@ func StationCoordinates(station *api.GasStation) (float64, float64, bool) {
 	if err != nil {
 		return 0, 0, false
 	}
-	lng, err := gasdb.ParseLatLong(station.Longitud)
+	lng, err = gasdb.ParseLatLong(station.Longitud)
 	if err != nil {
 		return 0, 0, false
 	}
-	return lat, lng, lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180
+	return lat, lng, lat >= -MaxLatitude && lat <= MaxLatitude && lng >= -MaxLongitude && lng <= MaxLongitude
 }

@@ -3,23 +3,29 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 )
 
 func main() {
-	if err := run(os.Args[1:]); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	err := run(ctx, os.Args[1:])
+	stop()
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func run(args []string) error {
+func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("usage: with-server-version COMMAND [ARGS...]")
 	}
@@ -34,7 +40,7 @@ func run(args []string) error {
 	if _, err := os.Stat(source); err != nil {
 		return fmt.Errorf("run from the _server module: %w", err)
 	}
-	output, err := exec.Command("git", "describe", "--tags", "--abbrev=0", "--always").Output()
+	output, err := exec.CommandContext(ctx, "git", "describe", "--tags", "--abbrev=0", "--always").Output()
 	if err != nil {
 		return fmt.Errorf("reading Git version: %w", err)
 	}
@@ -49,7 +55,7 @@ func run(args []string) error {
 		return err
 	}
 	fmt.Println("GasDB version: " + tag)
-	cmd := exec.Command(args[0], args[1:]...)
+	cmd := exec.CommandContext(ctx, args[0], args[1:]...) //nolint:gosec // Runs the local build caller's explicit argv, not shell text.
 	cmd.Env = append(os.Environ(), "GOFLAGS="+strings.TrimSpace(flags+" "+strconv.Quote("-overlay="+overlay)))
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	return cmd.Run()
@@ -60,7 +66,8 @@ func run(args []string) error {
 func writeOverlay(dir, source, tag string) (string, error) {
 	stamp := filepath.Join(dir, "stamp.go")
 	contents := "package version\n\nvar Version = " + strconv.Quote(tag) + "\n"
-	if err := os.WriteFile(stamp, []byte(contents), 0600); err != nil {
+	const overlayFileMode = 0600
+	if err := os.WriteFile(stamp, []byte(contents), overlayFileMode); err != nil {
 		return "", err
 	}
 	data, err := json.Marshal(struct {
@@ -70,5 +77,5 @@ func writeOverlay(dir, source, tag string) (string, error) {
 		return "", err
 	}
 	path := filepath.Join(dir, "overlay.json")
-	return path, os.WriteFile(path, data, 0600)
+	return path, os.WriteFile(path, data, overlayFileMode)
 }

@@ -14,7 +14,10 @@ import (
 
 // renderStation shows the shareable page of the station with the given ID,
 // using the latest price snapshot.
-func renderStation(w http.ResponseWriter, r *http.Request, storage *gasdb.Storage, logger *slog.Logger, id, mapStyle string, t translations.Translations) {
+func renderStation(
+	w http.ResponseWriter, r *http.Request, storage *gasdb.Storage, logger *slog.Logger,
+	id, mapStyle string, t translations.Translations,
+) {
 	render := func(status int, page templ.Component) {
 		w.WriteHeader(status)
 		if err := page.Render(r.Context(), w); err != nil {

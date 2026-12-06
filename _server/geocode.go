@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/patrickmn/go-cache"
+	"github.com/rubiojr/gasdb/_server/internal/search"
 )
 
 var errLocationNotFound = errors.New("location not found")
@@ -60,11 +61,12 @@ func (g *locationGeocoder) lookup(ctx context.Context, location string) (geocode
 }
 
 func (g *locationGeocoder) search(ctx context.Context, location, featureType string) (geocodedLocation, error) {
-	query := url.Values{"q": {location}, "format": {"jsonv2"}, "countrycodes": {"es"}, "limit": {"1"}, "addressdetails": {"1"}}
+	const countryCodeSpain = "es"
+	query := url.Values{"q": {location}, "format": {"jsonv2"}, "countrycodes": {countryCodeSpain}, "limit": {"1"}, "addressdetails": {"1"}}
 	if featureType != "" {
 		query.Set("featureType", featureType)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, g.endpoint+"?"+query.Encode(), nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, g.endpoint+"?"+query.Encode(), http.NoBody)
 	if err != nil {
 		return geocodedLocation{}, err
 	}
@@ -114,11 +116,11 @@ func decodeLocation(body io.Reader) (geocodedLocation, error) {
 	if len(results) == 0 {
 		return geocodedLocation{}, errLocationNotFound
 	}
-	lat, err := parseCoordinate(results[0].Lat, 90)
+	lat, err := parseCoordinate(results[0].Lat, search.MaxLatitude)
 	if err != nil {
 		return geocodedLocation{}, err
 	}
-	lng, err := parseCoordinate(results[0].Lon, 180)
+	lng, err := parseCoordinate(results[0].Lon, search.MaxLongitude)
 	if err != nil {
 		return geocodedLocation{}, err
 	}
@@ -134,7 +136,7 @@ type geocodingResult struct {
 	}
 }
 
-func (r geocodingResult) label() string {
+func (r *geocodingResult) label() string {
 	city := firstPlaceName(r.Address.City, r.Address.Town, r.Address.Village, r.Address.Municipality, r.Address.Hamlet)
 	// Spanish provinces are commonly returned as state_district. County is
 	// usually a comarca, so it must not be mistaken for the province.
