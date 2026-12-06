@@ -17,8 +17,9 @@ import (
 )
 
 const (
-	ApiResultOK    = "OK"
-	DefaultTimeout = 30 * time.Second
+	ApiResultOK         = "OK"
+	DefaultTimeout      = 30 * time.Second
+	maxHistoricBodySize = 32 << 20 // 32 MiB for a nationwide snapshot
 )
 
 // FuelPriceAPI provides methods to fetch fuel price data from the official API.
@@ -54,12 +55,26 @@ func NewFuelPriceAPI() *FuelPriceAPI {
 	}
 }
 
+// HistoricalStatusError reports a non-200 response from the historical endpoint.
+type HistoricalStatusError struct {
+	StatusCode int
+}
+
+func (e *HistoricalStatusError) Error() string {
+	return fmt.Sprintf("unexpected status code: %d", e.StatusCode)
+}
+
 // FetchPricesForDate fetches fuel station prices for a specific date.
 func (api *FuelPriceAPI) FetchPricesForDate(date time.Time) (*GasStationList, error) {
+	return api.FetchPricesForDateContext(context.Background(), date)
+}
+
+// FetchPricesForDateContext fetches historical prices with caller cancellation.
+func (api *FuelPriceAPI) FetchPricesForDateContext(ctx context.Context, date time.Time) (*GasStationList, error) {
 	dateStr := date.Format("02-01-2006")
 	url := fmt.Sprintf("%s/%s", api.baseURL, dateStr)
 
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, url, http.NoBody)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return nil, fmt.Errorf("error creating request: %w", err)
 	}
@@ -70,12 +85,15 @@ func (api *FuelPriceAPI) FetchPricesForDate(date time.Time) (*GasStationList, er
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("unexpected status code: %d", resp.StatusCode)
+		return nil, &HistoricalStatusError{StatusCode: resp.StatusCode}
 	}
 
-	body, err := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxHistoricBodySize+1))
 	if err != nil {
 		return nil, fmt.Errorf("error reading response body: %w", err)
+	}
+	if len(body) > maxHistoricBodySize {
+		return nil, fmt.Errorf("historical price response exceeds %d bytes", maxHistoricBodySize)
 	}
 
 	var pricesResponse GasStationList

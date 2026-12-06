@@ -122,6 +122,12 @@ cd _server && go build . && ./server
 
 Visit `http://localhost:8080` to search for gas stations via web interface.
 
+After a successful live-price refresh, the server backfills missing days in
+its 90-day station history in the background, starting with yesterday. It
+stores only the per-station history, not the old raw snapshots. If the Ministry
+API is unavailable or rate-limits the backfill, the server keeps the days
+already saved and tries again after a later successful refresh.
+
 ## Testing
 
 Run tests including integration tests with the real API:

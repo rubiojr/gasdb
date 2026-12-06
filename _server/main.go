@@ -288,27 +288,44 @@ const (
 	pricesRetentionDays = 2
 	// Per-station price history kept in historic_prices (~3 months).
 	historyRetentionDays = 90
+	historyFetchInterval = 2 * time.Second
+	historyPassTimeout   = 5 * time.Minute
 )
 
 // runPriceUpdates refreshes prices periodically. Old records are only pruned
 // after a successful update, so an upstream outage never empties the database.
 func runPriceUpdates(ctx context.Context, storage *gasdb.Storage, logger *slog.Logger) {
 	retry := priceRetryMin
-	for {
-		next := priceUpdateInterval
+	for ctx.Err() == nil {
+		next := time.Now().Add(priceUpdateInterval)
 		if updatePrices(ctx, storage, logger) {
 			retry = priceRetryMin
+			backfillPriceHistory(ctx, storage, logger)
 		} else {
-			next = retry
+			next = time.Now().Add(retry)
+			logger.Warn("Price update failed, retrying", "in", retry.String())
 			retry = min(retry*2, priceRetryMax)
-			logger.Warn("Price update failed, retrying", "in", next.String())
 		}
 
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(next):
+		case <-time.After(time.Until(next)):
 		}
+	}
+}
+
+func backfillPriceHistory(ctx context.Context, storage *gasdb.Storage, logger *slog.Logger) {
+	passCtx, cancel := context.WithTimeout(ctx, historyPassTimeout)
+	defer cancel()
+
+	filled, err := storage.BackfillHistory(passCtx, time.Now(), historyRetentionDays, historyFetchInterval)
+	if err != nil {
+		logger.Warn("Price history backfill paused", "days_filled", filled, "error", err)
+		return
+	}
+	if filled > 0 {
+		logger.Info("Price history backfill finished", "days_filled", filled)
 	}
 }
 

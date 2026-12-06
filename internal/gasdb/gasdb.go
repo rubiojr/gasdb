@@ -176,11 +176,8 @@ func createTables(ctx context.Context, db *sql.DB) error {
 	return nil
 }
 
-func (s *Storage) CreateTrigger(ctx context.Context) error {
-	createTriggerSQL := `
-	CREATE TRIGGER IF NOT EXISTS insert_historic_prices
-	AFTER INSERT ON fuel_prices
-	BEGIN
+// Share the snapshot-to-history projection between live imports and backfill.
+const historicPricesInsert = `
 		INSERT OR REPLACE INTO historic_prices (
 			date, ideess, cp, direccion, horario, latitud, localidad, longitud,
 			margen, municipio, provincia, rotulo, tipo_venta, precio_biodiesel,
@@ -191,7 +188,7 @@ func (s *Storage) CreateTrigger(ctx context.Context) error {
 			porcentaje_bioetanol, porcentaje_ester_metilico, idmunicipio, idprovincia, idccaa
 		)
 		SELECT
-			NEW.date,
+			%s,
 			json_extract(station.value, '$.IDEESS'),
 			json_extract(station.value, '$."C.P."'),
 			json_extract(station.value, '$."Dirección"'),
@@ -218,12 +215,19 @@ func (s *Storage) CreateTrigger(ctx context.Context) error {
 			json_extract(station.value, '$."Precio Gasolina 98 E10"'),
 			json_extract(station.value, '$."Precio Gasolina 98 E5"'),
 			json_extract(station.value, '$."Precio Hidrogeno"'),
-			json_extract(station.value, '$."% BioEtanol"'),
-			json_extract(station.value, '$."% Éster metílico"'),
+			json_extract(station.value, '$."%% BioEtanol"'),
+			json_extract(station.value, '$."%% Éster metílico"'),
 			json_extract(station.value, '$.IDMunicipio'),
 			json_extract(station.value, '$.IDProvincia'),
 			json_extract(station.value, '$.IDCCAA')
-		FROM json_each(json_extract(NEW.data, '$.ListaEESSPrecio')) AS station;
+		FROM json_each(json_extract(%s, '$.ListaEESSPrecio')) AS station`
+
+func (s *Storage) CreateTrigger(ctx context.Context) error {
+	createTriggerSQL := `
+	CREATE TRIGGER IF NOT EXISTS insert_historic_prices
+	AFTER INSERT ON fuel_prices
+	BEGIN
+	` + fmt.Sprintf(historicPricesInsert, "NEW.date", "NEW.data") + `;
 	END;
 	`
 
