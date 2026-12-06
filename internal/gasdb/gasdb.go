@@ -565,7 +565,7 @@ func (s *Storage) UpdateDB(ctx context.Context) error {
 	return s.SavePrices(ctx, time.Now(), data)
 }
 
-func (s *Storage) GetPopularLocationsMap(limit int) ([]map[string]interface{}, error) {
+func (s *Storage) GetPopularLocationsMap(limit int) ([]map[string]any, error) {
 	query := `
 	SELECT lat, lng, distance, count, last_search
 	FROM search_locations
@@ -579,7 +579,7 @@ func (s *Storage) GetPopularLocationsMap(limit int) ([]map[string]interface{}, e
 	}
 	defer rows.Close()
 
-	var popularLocations []map[string]interface{}
+	var popularLocations []map[string]any
 	for rows.Next() {
 		var lat, lng, distance float64
 		var count int
@@ -590,7 +590,7 @@ func (s *Storage) GetPopularLocationsMap(limit int) ([]map[string]interface{}, e
 			return nil, fmt.Errorf("error scanning row: %w", err)
 		}
 
-		location := map[string]interface{}{
+		location := map[string]any{
 			"lat":         lat,
 			"lng":         lng,
 			"distance":    distance,
