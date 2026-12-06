@@ -283,6 +283,11 @@ const (
 	priceUpdateInterval = 6 * time.Hour
 	priceRetryMin       = 15 * time.Minute
 	priceRetryMax       = 2 * time.Hour
+
+	// Raw daily snapshots are large JSON blobs; only recent ones are needed.
+	pricesRetentionDays = 2
+	// Per-station price history kept in historic_prices (~3 months).
+	historyRetentionDays = 90
 )
 
 // runPriceUpdates refreshes prices periodically. Old records are only pruned
@@ -316,7 +321,7 @@ func updatePrices(ctx context.Context, storage *gasdb.Storage, logger *slog.Logg
 	logger.Info("Price update completed successfully")
 
 	log.Println("Prices deleting old records")
-	if err := storage.DeleteOldRecords(ctx, 2); err != nil {
+	if err := storage.DeleteOldRecords(ctx, pricesRetentionDays, historyRetentionDays); err != nil {
 		logger.Error("Error deleting old records", "error", err)
 	} else {
 		logger.Info("Old records cleanup completed successfully")

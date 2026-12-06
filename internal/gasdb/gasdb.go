@@ -937,13 +937,16 @@ func (s *Storage) GetPopularLocationHeatmap(ctx context.Context, limit int) ([]P
 	return popularLocations, nil
 }
 
-func (s *Storage) DeleteOldRecords(ctx context.Context, daysOld int) error {
-	cutoffDate := time.Now().AddDate(0, 0, -daysOld).Format("2006-01-02")
+// DeleteOldRecords removes raw daily snapshots in fuel_prices older than
+// pricesDays and per-station rows in historic_prices older than historyDays.
+func (s *Storage) DeleteOldRecords(ctx context.Context, pricesDays, historyDays int) error {
+	cutoffDate := time.Now().AddDate(0, 0, -pricesDays).Format("2006-01-02")
+	historyCutoff := time.Now().AddDate(0, 0, -historyDays).Format("2006-01-02")
 
 	// Very conservative approach - delete one record at a time
 	batchSize := 1000
 
-	s.log.Info("Starting cleanup of old records", "cutoff_date", cutoffDate)
+	s.log.Info("Starting cleanup of old records", "cutoff_date", cutoffDate, "history_cutoff_date", historyCutoff)
 
 	// Delete fuel_prices one at a time to avoid memory issues
 	deletedCount := 0
@@ -980,7 +983,7 @@ func (s *Storage) DeleteOldRecords(ctx context.Context, daysOld int) error {
 	for {
 		// Get one ROWID at a time
 		var rowid int64
-		err := s.db.QueryRowContext(ctx, "SELECT ROWID FROM historic_prices WHERE date < ? ORDER BY ROWID LIMIT 1", cutoffDate).Scan(&rowid)
+		err := s.db.QueryRowContext(ctx, "SELECT ROWID FROM historic_prices WHERE date < ? ORDER BY ROWID LIMIT 1", historyCutoff).Scan(&rowid)
 		if err != nil {
 			if err == sql.ErrNoRows {
 				break // No more records to delete
