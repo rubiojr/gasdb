@@ -80,9 +80,10 @@ func runServer(port int, dbPath, mapStyle string) error {
 		interval: time.Second,
 	}
 
+	updates := &updateTracker{}
 	server := &http.Server{
 		Addr:              fmt.Sprintf("127.0.0.1:%d", port),
-		Handler:           newRouter(storage, geocoder, logger, mapStyle),
+		Handler:           newRouter(storage, geocoder, logger, mapStyle, updates),
 		ReadHeaderTimeout: serverReadHeaderTimeout,
 		ReadTimeout:       serverReadTimeout,
 		WriteTimeout:      serverWriteTimeout,
@@ -100,7 +101,7 @@ func runServer(port int, dbPath, mapStyle string) error {
 	updatesDone := make(chan struct{})
 	go func() {
 		defer close(updatesDone)
-		runPriceUpdates(ctx, storage, logger.Logger)
+		runPriceUpdates(ctx, storage, updates, logger.Logger)
 	}()
 	defer func() {
 		cancel()
@@ -111,13 +112,18 @@ func runServer(port int, dbPath, mapStyle string) error {
 	return server.Serve(listener)
 }
 
-func newRouter(storage *gasdb.Storage, geocoder *locationGeocoder, logger *httplog.Logger, mapStyle string) *chi.Mux {
+func newRouter(storage *gasdb.Storage, geocoder *locationGeocoder, logger *httplog.Logger, mapStyle string,
+	updates *updateTracker,
+) *chi.Mux {
 	r := chi.NewRouter()
 	r.Use(clientIPMiddleware)
-	r.Use(httplog.RequestLogger(logger))
+	r.Use(skipHealth(httplog.RequestLogger(logger)))
 	r.Use(middleware.Recoverer)
 	jsonAPI := apiHandler{storage: storage, geocoder: geocoder, logger: logger.Logger}
-	r.Use(clientRateLimit(requestsPerMinute, time.Minute, jsonAPI.rateLimited))
+	r.Use(skipHealth(clientRateLimit(requestsPerMinute, time.Minute, jsonAPI.rateLimited)))
+	health := healthHandler{storage: storage, updates: updates, logger: logger.Logger, now: time.Now}
+	r.Get(healthPath, health.service)
+	r.Get(upstreamHealthPath, health.upstream)
 	r.Get("/api/search", jsonAPI.search)
 	r.Get("/api/stats", jsonAPI.stats)
 
@@ -150,11 +156,13 @@ const (
 
 // runPriceUpdates refreshes prices periodically. Old records are only pruned
 // after a successful update, so an upstream outage never empties the database.
-func runPriceUpdates(ctx context.Context, storage *gasdb.Storage, logger *slog.Logger) {
+func runPriceUpdates(ctx context.Context, storage *gasdb.Storage, updates *updateTracker, logger *slog.Logger) {
 	retry := priceRetryMin
 	for ctx.Err() == nil {
 		next := time.Now().Add(priceUpdateInterval)
-		if updatePrices(ctx, storage, logger) {
+		err := updatePrices(ctx, storage, logger)
+		updates.record(time.Now(), err)
+		if err == nil {
 			retry = priceRetryMin
 			backfillPriceHistory(ctx, storage, logger)
 		} else {
@@ -185,11 +193,11 @@ func backfillPriceHistory(ctx context.Context, storage *gasdb.Storage, logger *s
 	}
 }
 
-func updatePrices(ctx context.Context, storage *gasdb.Storage, logger *slog.Logger) bool {
+func updatePrices(ctx context.Context, storage *gasdb.Storage, logger *slog.Logger) error {
 	log.Println("Updating prices")
 	if err := storage.UpdateDB(ctx); err != nil {
 		logger.Error("Error updating prices, skipping cleanup", "error", err)
-		return false
+		return err
 	}
 	logger.Info("Price update completed successfully")
 
@@ -205,5 +213,5 @@ func updatePrices(ctx context.Context, storage *gasdb.Storage, logger *slog.Logg
 	} else {
 		logger.Info("Database vacuum completed successfully")
 	}
-	return true
+	return nil
 }

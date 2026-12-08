@@ -103,6 +103,37 @@ or the storage date. The latter can differ around midnight. Prices come from a
 stored government snapshot, polled roughly every six hours, not live pump
 telemetry. In-memory snapshot caching is invalidated when new prices are saved.
 
+## Health checks
+
+Two endpoints serve monitors. Both return JSON with `Cache-Control: no-store`,
+answer **HTTP 200** when healthy and **503** otherwise, and are exempt from the
+rate limit and request logging.
+
+`GET /healthz` checks the service itself: the process answers and can read its
+database. It does not depend on price freshness.
+
+```json
+{"status":"ok","version":"v1.6.2"}
+```
+
+`GET /healthz/upstream` checks the price data from the Ministry API:
+
+```json
+{"status":"ok","storage_date":"2026-12-08","last_attempt":"2026-12-08T21:09:07Z","last_success":"2026-12-08T21:09:07Z","consecutive_failures":0}
+```
+
+| HTTP | Status | Meaning |
+|---|---|---|
+| 200 | `ok` | Snapshot from today or yesterday and updates succeeding |
+| 503 | `no_data` | No price snapshot stored |
+| 503 | `stale` | Newest snapshot is older than yesterday |
+| 503 | `failing` | The last two or more update attempts failed |
+| 503 | `error` | The database could not be read |
+
+`last_error` carries the most recent update error while updates are failing. A
+single failed update is tolerated, because it is retried 15 minutes later.
+Update attempt fields are kept in memory and reset when the server restarts.
+
 ## Errors
 
 Known API errors have this shape:

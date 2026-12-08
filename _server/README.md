@@ -166,6 +166,15 @@ The server runs background price updates every 6 hours to keep fuel prices curre
 ### Rate Limiting
 
 Built-in rate limiting allows 20 requests per minute per IP address to prevent abuse.
+Health checks are exempt.
+
+### Health Checks
+
+- `GET /healthz`: the service is up and its database is readable.
+- `GET /healthz/upstream`: prices from the Ministry API are present, no older
+  than yesterday, and updates are succeeding.
+
+Both return 200 when healthy and 503 otherwise. See [API.md](API.md#health-checks).
 
 ## Templates
 
