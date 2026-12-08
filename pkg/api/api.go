@@ -47,7 +47,7 @@ func NewFuelPriceAPI() *FuelPriceAPI {
 	}
 
 	return &FuelPriceAPI{
-		baseURL: "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestresHist",
+		baseURL: "https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/EstacionesTerrestresHist",
 		httpClient: &http.Client{
 			Timeout:   DefaultTimeout,
 			Transport: transport,
