@@ -1,9 +1,9 @@
 package templates
 
 import (
-	"time"
 	"github.com/rubiojr/gasdb/_server/internal/version"
 	"github.com/rubiojr/gasdb/_server/translations"
+	"time"
 )
 
 // Base is the page layout. A description also feeds link previews.
@@ -13,7 +13,8 @@ templ Base(title, description string, t translations.Translations) {
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-			<meta name="color-scheme" content="light dark"/>
+			<meta name="color-scheme" content="dark"/>
+			<meta name="theme-color" content="#0c0e11"/>
 			<title>{ title }</title>
 			if description != "" {
 				<meta name="description" content={ description }/>
@@ -22,147 +23,73 @@ templ Base(title, description string, t translations.Translations) {
 				<meta property="og:title" content={ title }/>
 				<meta property="og:description" content={ description }/>
 			}
-			<script>
-				// Apply a saved choice before painting; otherwise CSS follows the OS.
-				try {
-					const savedTheme = localStorage.getItem('gasdb-theme');
-					if (savedTheme === 'light' || savedTheme === 'dark') {
-						document.documentElement.dataset.theme = savedTheme;
-					}
-				} catch (_) {}
-			</script>
 			<style>
-				/* TemplUI - Clean, minimal UI system */
+				/* Surtidor: a dark pump sign with amber LED prices. Always dark. */
 				:root {
-					color-scheme: light dark;
-					--dark-gray: light-dark(#343a40, #edf2f7);
-					--light-gray: light-dark(#f8f9fa, #243441);
-					--medium-gray: light-dark(#565656, #728393);
-					--success: light-dark(#198754, #79d8a8);
-					--info: #0dcaf0;
-					--warning: #ffc107;
-					--danger: #dc3545;
-					--text-dark: light-dark(#212529, #e3eaf0);
-					--text-muted: light-dark(#5e6872, #a4b3c1);
-					--green: light-dark(#12643e, #79d8a8);
-					--green-hover: light-dark(#0d4d2f, #9de5bd);
-					--on-primary: light-dark(#ffffff, #10261d);
-					--control-border: light-dark(#87939d, #728393);
-					--page-bg: light-dark(#ffffff, #10171f);
-					--card-bg: light-dark(#ffffff, #18212b);
-					--surface-bg: light-dark(#f8fafb, #1b2733);
-					--subtle-border: light-dark(#e1e4e8, #344451);
-					--price-bg: light-dark(#e9eef2, #293947);
-					--price-border: light-dark(#d9e1e7, #435564);
-					--distance-bg: light-dark(#edf6ef, #1c3b30);
-					--brand-road: light-dark(#c6dfd1, #204837);
-					--focus-ring: light-dark(rgba(18, 100, 62, 0.18), rgba(121, 216, 168, 0.22));
-					--info-bg: light-dark(rgba(13, 202, 240, 0.1), #132f3b);
-					--info-border: light-dark(rgba(13, 202, 240, 0.4), #296176);
-					--info-text: light-dark(#055160, #9de0f1);
-					--error-bg: light-dark(rgba(220, 53, 69, 0.1), #3e2029);
-					--error-border: light-dark(rgba(220, 53, 69, 0.4), #885060);
-					--error-text: light-dark(#842029, #ffc0cb);
-					--radius: 4px;
-				}
-				:root[data-theme="light"] {
-					color-scheme: light;
-				}
-				:root[data-theme="dark"] {
 					color-scheme: dark;
-				}
-				.theme-toolbar {
-					position: absolute;
-					z-index: 1;
-					top: 1rem;
-					inset-inline: 0;
-					width: 100%;
-					max-width: 800px;
-					margin-inline: auto;
-					padding-inline: 1rem;
-					display: flex;
-					justify-content: flex-end;
-					pointer-events: none;
-				}
-				.theme-toggle {
-					display: inline-flex;
-					align-items: center;
-					justify-content: center;
-					width: 2.75rem;
-					height: 2.75rem;
-					border: 1px solid var(--control-border);
-					border-radius: 50%;
-					background-color: var(--card-bg);
-					color: var(--dark-gray);
-					cursor: pointer;
-					pointer-events: auto;
-				}
-				.theme-toggle:hover {
-					background-color: var(--light-gray);
-				}
-				.theme-toggle[hidden], .theme-icon-sun {
-					display: none;
-				}
-				.theme-toggle[aria-pressed="true"] .theme-icon-sun {
-					display: block;
-				}
-				.theme-toggle[aria-pressed="true"] .theme-icon-moon {
-					display: none;
+					--bg: #0c0e11;
+					--panel: #15181d;
+					--panel-hover: #1c2027;
+					--display: #050607;
+					--line: #262b33;
+					--line-soft: #1b1f25;
+					--ink: #e9edf2;
+					--mute: #95a0ae;
+					--led: #ffb000;
+					--led-glow: rgba(255, 176, 0, 0.35);
+					--on-led: #111111;
+					--low: #5fe39a;
+					--high: #ff7b6b;
+					--fuel-gasolina95: #1f9d55;
+					--fuel-gasolina98: #0b6b3a;
+					--fuel-gasoleo: #2b2f36;
+					--fuel-gasoleoPremium: #5b4bc4;
+					--info-bg: #132a33;
+					--info-border: #2a5f70;
+					--info-text: #9de0f1;
+					--error-bg: #3a1d24;
+					--error-border: #8a4656;
+					--error-text: #ffc0cb;
+					--mono: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+					--radius: 14px;
 				}
 
-				/* Reset & Base */
+				/* Reset & base */
 				* {
 					box-sizing: border-box;
 					margin: 0;
 					padding: 0;
 				}
-				html, body {
-					height: 100%;
-				}
 				html {
-					scrollbar-gutter: stable both-edges;
+					height: 100%;
+					scrollbar-gutter: stable;
+					background-color: var(--bg);
 				}
 				body {
-					font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+					min-height: 100%;
+					font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 					line-height: 1.5;
-					color: var(--text-dark);
-					background-color: var(--page-bg);
-					justify-content: center; /* Center children vertically */
-					min-height: 100%; /* Ensure it takes up at least the full height */
+					color: var(--ink);
+					background-color: var(--bg);
 				}
-
-				/* Page container for vertical layout */
+				a {
+					color: var(--led);
+				}
+				button, input, select {
+					font: inherit;
+					color: inherit;
+				}
 				.page-container {
-					position: relative;
 					display: flex;
 					flex-direction: column;
-					min-height: 100%; /* Use viewport height for minimum height */
-					width: 100%;
-					align-items: center;
-					justify-content: space-between; /* Pushes content to center and footer to bottom */
+					min-height: 100vh;
 				}
-
-				/* Layout */
 				.container {
 					width: 100%;
-					max-width: 800px;
+					max-width: 720px;
+					margin-inline: auto;
 					padding: 0 1rem;
-					/* Remove flex-grow to prevent container from expanding to fill all space */
-					display: flex;
-					flex-direction: column;
-					justify-content: center;
-				}
-				.site-header {
-					padding: clamp(2rem, 7vh, 5rem) 1.25rem 0;
-					margin-bottom: 0.75rem;
-				}
-				.site-brand {
-					display: block;
-					padding-right: 3.25rem;
-					text-decoration: none;
-				}
-				.page-content {
-					padding: 0 1.25rem;
+					flex: 1;
 				}
 				.visually-hidden {
 					position: absolute;
@@ -175,138 +102,613 @@ templ Base(title, description string, t translations.Translations) {
 					white-space: nowrap;
 					border: 0;
 				}
-				.mb-4 {
-					margin-bottom: 1.5rem;
-				}
-				.mb-3 {
-					margin-bottom: 1rem;
-				}
-				.mb-2 {
-					margin-bottom: 0.75rem;
-				}
-				.mb-1 {
-					margin-bottom: 0.5rem;
-				}
-				.mt-5 {
-					margin-top: 3rem;
-				}
-				.mt-3 {
-					margin-top: 1rem;
-				}
-				.row {
-					display: flex;
-					flex-wrap: wrap;
-					margin: 0 -0.5rem;
-				}
-				.col-md-6 {
-					flex: 1 1 50%;
-					padding: 0 0.5rem;
-				}
-
-				/* Typography */
-				h1 {
-					font-size: 1.75rem;
-					margin-bottom: 1.5rem;
-					color: var(--dark-gray);
-				}
-				h5 {
-					font-size: 1.25rem;
-					font-weight: 600;
-					color: var(--dark-gray);
-				}
-				h6 {
-					font-size: 1rem;
-					font-weight: 600;
-					color: var(--text-muted);
-				}
-				p {
-					margin-bottom: 1rem;
-				}
-				strong {
-					font-weight: 600;
+				abbr[title] {
+					text-decoration: none;
 				}
 				.text-muted {
-					color: var(--text-muted);
+					color: var(--mute);
 				}
-				.text-center {
-					text-align: center;
+				.num, .led {
+					font-variant-numeric: tabular-nums;
 				}
-				.text-success {
-					color: var(--success);
+				.led {
+					font-family: var(--mono);
+					font-weight: 700;
+					letter-spacing: 0.04em;
+					color: var(--led);
+					text-shadow: 0 0 10px var(--led-glow);
+				}
+				.mono-label {
+					font-family: var(--mono);
+					font-size: 0.6875rem;
+					font-weight: 700;
+					letter-spacing: 0.16em;
+					text-transform: uppercase;
+					color: var(--mute);
 				}
 
-				/* Components */
-				.navbar {
-					background-color: #343a40;
-					color: white;
-					padding: 1rem 0;
-					margin-bottom: 1.5rem;
+				/* Header */
+				.site-header {
+					padding: clamp(1.25rem, 4vh, 2.5rem) 0 1.25rem;
 				}
-				.navbar-brand {
-					font-size: 1.25rem;
-					font-weight: 500;
+				.site-brand {
+					display: block;
+					color: inherit;
+					text-decoration: none;
+					border-radius: 8px;
 				}
-
-				.results {
-					padding-top: 0;
-				}
-				.results-header {
-					margin-bottom: 1.25rem;
-				}
-				.results-header h1 {
-					margin-bottom: 0.75rem;
-				}
-				.results-location {
+				.brand {
 					display: flex;
-					flex-direction: column;
-					gap: 0.125rem;
+					align-items: center;
+					gap: 0.625rem;
+				}
+				.brand-pump {
+					width: 1.75rem;
+					height: 1.75rem;
+					flex-shrink: 0;
+					color: var(--led);
+				}
+				.brand-name {
+					font-family: var(--mono);
+					font-size: 1.375rem;
+					font-weight: 800;
+					line-height: 1;
+					letter-spacing: 0.14em;
+				}
+				.brand-kicker {
+					margin-left: auto;
+					font-family: var(--mono);
+					font-size: 0.6875rem;
+					letter-spacing: 0.08em;
+					text-transform: uppercase;
+					color: var(--mute);
+					text-align: right;
+				}
+
+				/* Search panel */
+				.search-panel {
+					padding: 0.875rem;
+					background-color: var(--panel);
+					border: 1px solid var(--line);
+					border-radius: var(--radius);
+				}
+				.search-label {
+					display: block;
+					font-size: 0.6875rem;
+					letter-spacing: 0.12em;
+					text-transform: uppercase;
+					color: var(--mute);
+				}
+				.search-row {
+					display: flex;
+					gap: 0.5rem;
+					margin-top: 0.375rem;
+				}
+				.search-input {
+					flex: 1;
+					min-width: 0;
+					min-height: 3rem;
+					padding: 0.625rem 0.75rem;
+					font-size: 1rem;
+					background-color: #0b0d10;
+					border: 2px solid var(--led);
+					border-radius: 10px;
+					outline: none;
+				}
+				.search-input::placeholder {
+					color: #6b7480;
+					opacity: 1;
+				}
+				.search-input:focus-visible {
+					box-shadow: 0 0 0 3px var(--led-glow);
+				}
+				.search-options {
+					display: flex;
+					flex-wrap: wrap;
+					align-items: center;
+					gap: 0.5rem;
+					margin-top: 0.625rem;
+					border: 0;
+				}
+				.chip {
+					position: relative;
+					display: inline-flex;
+					align-items: center;
+					min-height: 2.25rem;
+					padding: 0 0.75rem;
+					border: 1px solid var(--line);
+					border-radius: 999px;
+					font-size: 0.8125rem;
+					cursor: pointer;
+				}
+				.chip input {
+					position: absolute;
+					opacity: 0;
+					pointer-events: none;
+				}
+				.chip:has(input:checked) {
+					border-color: var(--led);
+					color: var(--led);
+				}
+				.chip:has(input:focus-visible) {
+					outline: 2px solid var(--led);
+					outline-offset: 2px;
+				}
+				.gps {
+					margin-left: auto;
+					min-height: 2.25rem;
+					padding: 0 0.25rem;
+					border: 0;
+					background: none;
+					color: var(--led);
+					font-size: 0.8125rem;
+					font-weight: 600;
+					cursor: pointer;
+				}
+				.gps:disabled {
+					color: var(--mute);
+					cursor: default;
+				}
+				.search-hint {
+					margin-top: 0.5rem;
+					font-size: 0.75rem;
+					color: var(--mute);
+				}
+
+				/* Buttons */
+				.btn {
+					display: inline-flex;
+					align-items: center;
+					justify-content: center;
+					min-height: 2.75rem;
+					padding: 0.375rem 0.875rem;
+					border: 1px solid var(--line);
+					border-radius: 10px;
+					background-color: transparent;
+					color: var(--ink);
+					font-size: 0.875rem;
+					font-weight: 600;
+					text-align: center;
+					text-decoration: none;
+					cursor: pointer;
+					transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+				}
+				.btn:hover {
+					background-color: var(--panel-hover);
+					border-color: var(--mute);
+				}
+				.btn-primary, .btn-go {
+					border-color: var(--led);
+					background-color: var(--led);
+					color: var(--on-led);
+					font-weight: 800;
+					letter-spacing: 0.06em;
+					text-transform: uppercase;
+				}
+				.btn-primary:hover, .btn-go:hover {
+					background-color: #ffc23d;
+					border-color: #ffc23d;
+				}
+				.btn-map, .btn-outline-dark {
+					background-color: var(--panel);
+				}
+				.btn:focus-visible, .gps:focus-visible, .fuel-btn:focus-visible, .radius-suggestion:focus-visible,
+				.site-brand:focus-visible, .station-name a:focus-visible {
+					outline: 2px solid var(--led);
+					outline-offset: 3px;
+				}
+
+				/* Alerts */
+				.alert {
+					margin: 1rem 0;
+					padding: 0.75rem 1rem;
+					border: 1px solid;
+					border-radius: 12px;
+					font-size: 0.9375rem;
+				}
+				.alert-info {
+					background-color: var(--info-bg);
+					border-color: var(--info-border);
+					color: var(--info-text);
+				}
+				.alert-error {
+					background-color: var(--error-bg);
+					border-color: var(--error-border);
+					color: var(--error-text);
+				}
+
+				/* Section headings */
+				.section-head {
+					display: flex;
+					align-items: baseline;
+					justify-content: space-between;
+					gap: 0.5rem;
+					margin: 1.5rem 0 0.625rem;
+				}
+				.section-head h2, .section-head h3 {
+					font: inherit;
+				}
+
+				/* Fuel tags and the fuel switch */
+				.fuel-tag {
+					display: block;
+					padding: 0.4375rem 0.5rem;
+					border-radius: 6px;
+					color: #fff;
+					font-size: 0.75rem;
+					font-weight: 800;
+					line-height: 1.15;
+					letter-spacing: 0.03em;
+					text-align: center;
+					text-transform: uppercase;
+				}
+				.fuel-gasolina95 { background-color: var(--fuel-gasolina95); }
+				.fuel-gasolina98 { background-color: var(--fuel-gasolina98); }
+				.fuel-gasoleo { background-color: var(--fuel-gasoleo); box-shadow: inset 0 0 0 1px #474c55; }
+				.fuel-gasoleoPremium { background-color: var(--fuel-gasoleoPremium); }
+				.fuel-switch {
+					display: grid;
+					grid-template-columns: repeat(4, minmax(0, 1fr));
+					gap: 0.375rem;
+					margin: 0.875rem 0;
+				}
+				.fuel-switch[hidden] {
+					display: none;
+				}
+				.fuel-btn {
+					display: flex;
+					align-items: center;
+					justify-content: center;
+					min-height: 2.75rem;
+					padding: 0.25rem;
+					border: 2px solid transparent;
+					border-radius: 10px;
+					color: #fff;
+					font-size: 0.75rem;
+					font-weight: 800;
+					text-align: center;
+					text-decoration: none;
+					text-transform: uppercase;
+					opacity: 0.55;
+					cursor: pointer;
+				}
+				.fuel-btn:hover {
+					opacity: 0.8;
+				}
+				.fuel-btn[aria-pressed="true"], .fuel-btn[aria-current="true"] {
+					border-color: var(--led);
+					opacity: 1;
+				}
+
+				/* National prices: the pump sign */
+				.daily-prices {
+					margin-top: 0.5rem;
+				}
+				.totem {
+					width: 100%;
+					border-collapse: separate;
+					border-spacing: 0;
+					background-color: var(--display);
+					border: 1px solid var(--line);
+					border-radius: var(--radius);
+					overflow: hidden;
+				}
+				.totem th, .totem td {
+					padding: 0.625rem 0.75rem;
+					border-top: 1px solid var(--line-soft);
+					vertical-align: middle;
+					text-align: left;
+				}
+				.totem tbody tr:first-child > * {
+					border-top: 0;
+				}
+				.totem tbody th {
+					width: 8.5rem;
+					font-weight: inherit;
+				}
+				.totem-range {
+					font-size: 0.6875rem;
+					line-height: 1.4;
+					color: var(--mute);
+				}
+				.totem-range span {
+					display: block;
+					white-space: nowrap;
+				}
+				.totem-range b {
+					color: var(--ink);
+					font-weight: 600;
+				}
+				.totem-range abbr {
+					text-decoration: none;
+				}
+				.totem .led {
+					font-size: 1.875rem;
+					line-height: 1.1;
+					text-align: right;
+					white-space: nowrap;
+				}
+				.totem-na {
+					color: var(--mute);
+					text-align: right;
+				}
+				.price-data-date {
+					margin-top: 0.5rem;
+					font-family: var(--mono);
+					font-size: 0.6875rem;
+					letter-spacing: 0.06em;
+					color: var(--mute);
+				}
+				.price-summary-note {
+					margin-top: 0.375rem;
+					font-size: 0.8125rem;
+					color: var(--mute);
+				}
+				.price-summary-note summary {
+					padding: 0.375rem 0;
+					cursor: pointer;
+				}
+				.price-summary-note p {
+					margin-top: 0.25rem;
+				}
+
+				/* Province rankings */
+				.province-description {
+					margin-top: -0.25rem;
+					font-size: 0.8125rem;
+				}
+				.province-rankings[data-enhanced] .province-fuel-heading, .province-panel[hidden] {
+					display: none;
+				}
+				.province-rankings:not([data-enhanced]) .province-panel + .province-panel {
+					margin-top: 1rem;
+				}
+				.province-fuel-heading {
+					margin: 0.75rem 0 0.5rem;
+					font-size: 0.875rem;
+				}
+				.province-groups {
+					display: grid;
+					grid-template-columns: repeat(2, minmax(0, 1fr));
+					gap: 0.625rem;
+				}
+				.province-group {
+					padding: 0.625rem 0.75rem;
+					background-color: var(--panel);
+					border: 1px solid var(--line);
+					border-radius: 12px;
+				}
+				.province-group h4 {
+					margin-bottom: 0.25rem;
+				}
+				.province-list {
+					list-style: none;
+				}
+				.province-list li {
+					display: grid;
+					grid-template-columns: minmax(0, 1fr) auto;
+					align-items: baseline;
+					column-gap: 0.5rem;
+					padding: 0.3125rem 0;
+				}
+				.province-name {
+					min-width: 0;
+					font-size: 0.8125rem;
 					overflow-wrap: anywhere;
 				}
-				.results-location > span, .results-count {
-					font-size: 0.875rem;
+				.province-price-data {
+					display: contents;
 				}
-				.results-toolbar {
+				.province-amount {
+					grid-column: 2;
+					grid-row: 1;
+					font-family: var(--mono);
+					font-size: 0.875rem;
+					font-variant-numeric: tabular-nums;
+				}
+				.province-cheapest .province-amount { color: var(--low); }
+				.province-expensive .province-amount { color: var(--high); }
+				.province-stations {
+					grid-column: 1 / -1;
+					font-size: 0.6875rem;
+					color: var(--mute);
+				}
+
+				/* Results */
+				.results-header {
+					margin-top: 1rem;
+				}
+				.results-location {
+					font-size: 0.8125rem;
+					color: var(--mute);
+					overflow-wrap: anywhere;
+				}
+				.results-location strong {
+					color: var(--ink);
+					font-weight: 600;
+				}
+				.results-summary {
 					display: flex;
-					align-items: center;
-					justify-content: space-between;
 					flex-wrap: wrap;
-					gap: 0.75rem;
+					align-items: baseline;
+					justify-content: space-between;
+					gap: 0.25rem 0.75rem;
+					margin-top: 0.25rem;
 				}
-				.results-radius {
-					display: flex;
-					gap: 0.375rem;
-					margin: 0;
-					font-size: 0.875rem;
+				.results-count {
+					font-size: 1.0625rem;
+					font-weight: 700;
 				}
-				.results-toolbar .btn {
-					display: flex;
-					align-items: center;
-					min-height: 2.75rem;
-					font-size: 0.875rem;
-					white-space: normal;
-				}
-				.results-toolbar .btn[hidden] {
-					display: none;
+				.results-meta {
+					font-size: 0.75rem;
+					color: var(--mute);
 				}
 				.results-actions {
 					display: flex;
 					flex-wrap: wrap;
 					gap: 0.5rem;
+					margin-top: 0.75rem;
+				}
+				.results-actions .btn[hidden] {
+					display: none;
+				}
+
+				/* Station cards */
+				.station-card {
+					margin-top: 0.625rem;
+					background-color: var(--panel);
+					border: 1px solid var(--line);
+					border-radius: var(--radius);
+				}
+				.station-card[data-cheapest] {
+					border-color: var(--led);
+					box-shadow: inset 0 0 0 1px var(--led);
+				}
+				.card-body {
+					padding: 0.75rem;
+				}
+				.station-top {
+					display: grid;
+					grid-template-columns: minmax(0, 1fr) auto;
+					gap: 0.25rem 0.75rem;
+					align-items: start;
+				}
+				.station-heading {
+					display: flex;
+					flex-wrap: wrap;
+					align-items: center;
+					gap: 0.25rem 0.5rem;
+				}
+				.station-name {
+					min-width: 0;
+					font-size: 0.9375rem;
+					font-weight: 800;
+					line-height: 1.3;
+					letter-spacing: 0.02em;
+					overflow-wrap: anywhere;
+				}
+				.badge {
+					padding: 0.25rem 0.375rem;
+					border-radius: 4px;
+					background-color: var(--led);
+					color: var(--on-led);
+					font-family: var(--mono);
+					font-size: 0.625rem;
+					font-weight: 800;
+					line-height: 1;
+					letter-spacing: 0.1em;
+					text-transform: uppercase;
+					white-space: nowrap;
+				}
+				.station-address {
+					margin-top: 0.25rem;
+					font-size: 0.75rem;
+					color: var(--mute);
+					overflow-wrap: anywhere;
+				}
+				.station-display {
+					min-width: 6.5rem;
+					padding: 0.375rem 0.625rem;
+					background-color: var(--display);
+					border: 1px solid #1f242b;
+					border-radius: 10px;
+					text-align: right;
+				}
+				.station-display .led {
+					display: block;
+					font-size: 1.75rem;
+					line-height: 1.05;
+				}
+				.station-display .led.is-na {
+					color: var(--mute);
+					text-shadow: none;
+				}
+				.station-display small {
+					font-size: 0.625rem;
+					letter-spacing: 0.1em;
+					text-transform: uppercase;
+					color: var(--mute);
+				}
+				.station-meta {
+					display: flex;
+					flex-wrap: wrap;
+					gap: 0.25rem 0.875rem;
+					margin-top: 0.625rem;
+					padding-top: 0.5rem;
+					border-top: 1px dashed var(--line);
+					list-style: none;
+					font-size: 0.75rem;
+					color: var(--mute);
+				}
+				.station-meta b {
+					color: var(--ink);
+					font-weight: 600;
+				}
+				.station-meta .is-na {
+					opacity: 0.5;
+				}
+				.station-map-links {
+					display: grid;
+					grid-template-columns: repeat(3, minmax(0, 1fr));
+					gap: 0.5rem;
+					margin-top: 0.75rem;
+				}
+				.station-map-links .btn {
+					min-height: 2.25rem;
+					padding-inline: 0.375rem;
+					font-size: 0.75rem;
+					white-space: nowrap;
+				}
+				.radius-suggestions {
+					margin: 1.25rem 0;
+				}
+				.radius-suggestions h2 {
+					margin-bottom: 0.75rem;
+					font-size: 1rem;
+				}
+				.radius-suggestion-list {
+					display: grid;
+					gap: 0.625rem;
+				}
+				.radius-suggestion {
+					display: flex;
+					align-items: center;
+					justify-content: space-between;
+					gap: 0.75rem;
+					min-height: 3rem;
+					padding: 0.75rem;
+					border: 1px solid var(--line);
+					border-radius: 12px;
+					background-color: var(--panel);
+					color: var(--ink);
+					text-decoration: none;
+				}
+				.radius-suggestion:first-child {
+					border-color: var(--led);
+				}
+				.radius-suggestion:hover {
+					background-color: var(--panel-hover);
+				}
+				.radius-suggestion-count {
+					font-size: 0.8125rem;
+					color: var(--mute);
+					white-space: nowrap;
 				}
 
 				/* Maps */
 				.results-map {
-					margin-bottom: 1.25rem;
+					margin-top: 0.875rem;
 				}
 				.map-canvas {
-					/* The map style is light, so its markers and popups are too. */
+					/* The map style is light, so MapLibre's controls are too. */
 					color-scheme: light;
 					height: min(60vh, 28rem);
-					border: 1px solid var(--subtle-border);
-					border-radius: 12px;
+					border: 1px solid var(--line);
+					border-radius: var(--radius);
 					overflow: hidden;
-					/* The search radius is drawn in this color. */
-					accent-color: var(--green);
+					/* The search radius and station marker are drawn in this color,
+					   a deeper amber that stands out on light map tiles. */
+					accent-color: #e08e00;
 				}
 				.map-canvas.maplibregl-map {
 					font-family: inherit;
@@ -314,20 +716,21 @@ templ Base(title, description string, t translations.Translations) {
 				.map-status {
 					margin-top: 0.5rem;
 					font-size: 0.875rem;
-					color: var(--text-muted);
+					color: var(--mute);
 				}
 				.map-status:empty {
 					display: none;
 				}
 				.map-marker {
 					padding: 0.125rem 0.5rem;
-					border: 1px solid var(--control-border);
+					border: 1px solid var(--led);
 					border-radius: 999px;
-					background-color: var(--card-bg);
-					color: var(--text-dark);
-					box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+					background-color: var(--display);
+					color: var(--led);
+					box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+					font-family: var(--mono);
 					font-size: 0.8125rem;
-					font-weight: 600;
+					font-weight: 700;
 					font-variant-numeric: tabular-nums;
 					line-height: 1.5;
 					white-space: nowrap;
@@ -347,82 +750,66 @@ templ Base(title, description string, t translations.Translations) {
 				}
 				.map-marker-lowest {
 					z-index: 1;
-					border-color: var(--green);
-					background-color: var(--green);
-					color: var(--on-primary);
+					background-color: var(--led);
+					color: var(--on-led);
 				}
 				.map-marker-unpriced {
-					color: var(--text-muted);
+					border-color: var(--line);
+					color: var(--mute);
 					font-weight: 500;
 				}
 				.map-marker:hover, .map-marker:focus-visible {
 					z-index: 2;
 				}
 				.map-marker:focus-visible {
-					outline: 2px solid var(--green);
+					outline: 2px solid var(--led);
 					outline-offset: 2px;
 				}
 				.map-center {
 					width: 16px;
 					height: 16px;
-					border: 3px solid var(--card-bg);
+					border: 3px solid var(--ink);
 					border-radius: 50%;
-					background-color: var(--text-dark);
-					box-shadow: 0 0 0 1px var(--control-border), 0 1px 4px rgba(0, 0, 0, 0.3);
+					background-color: #2f7bf6;
+					box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 				}
 				.results-map .maplibregl-popup-content {
-					padding: 0.875rem;
-					border-radius: 12px;
-					background-color: var(--card-bg);
-					color: var(--text-dark);
-					box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+					padding: 0;
+					border-radius: var(--radius);
+					background-color: var(--panel);
+					color: var(--ink);
+					box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
 					font-size: 1rem;
 					line-height: 1.5;
 				}
 				.results-map .maplibregl-popup-anchor-top .maplibregl-popup-tip,
 				.results-map .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
 				.results-map .maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
-					border-bottom-color: var(--card-bg);
+					border-bottom-color: var(--panel);
 				}
 				.results-map .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
 				.results-map .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
 				.results-map .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
-					border-top-color: var(--card-bg);
+					border-top-color: var(--panel);
 				}
 				.results-map .maplibregl-popup-anchor-left .maplibregl-popup-tip {
-					border-right-color: var(--card-bg);
+					border-right-color: var(--panel);
 				}
 				.results-map .maplibregl-popup-anchor-right .maplibregl-popup-tip {
-					border-left-color: var(--card-bg);
+					border-left-color: var(--panel);
 				}
 				.results-map .maplibregl-popup-close-button {
 					width: 2rem;
 					height: 2rem;
-					border-radius: 0 12px 0 8px;
-					color: var(--text-muted);
+					border-radius: 0 var(--radius) 0 8px;
+					color: var(--mute);
 					font-size: 1.25rem;
 				}
-				.map-popup .station-heading {
-					padding-right: 1.5rem;
+				.map-popup {
+					padding: 0.75rem 2rem 0.75rem 0.75rem;
 				}
-				.map-popup .station-name {
-					font-size: 1rem;
-				}
-				.map-popup .station-address {
-					margin: 0.25rem 0 0.625rem;
-					font-size: 0.8125rem;
-				}
-				.map-popup .station-prices {
-					grid-template-columns: repeat(2, minmax(0, 1fr));
-				}
-				.map-popup .station-price {
-					padding: 0.375rem 0.5rem;
-				}
-				.map-popup .station-price dd {
-					font-size: 0.9375rem;
-				}
-				.map-popup .station-map-links {
-					margin-top: 0.625rem;
+				.map-popup .station-display .led {
+					font-size: 1.375rem;
 				}
 				.map-popup .station-map-links .btn {
 					min-height: 2.25rem;
@@ -430,55 +817,70 @@ templ Base(title, description string, t translations.Translations) {
 
 				/* Station page */
 				.station-page-header h1 {
-					margin-bottom: 0.5rem;
+					font-size: 1.5rem;
+					font-weight: 800;
+					letter-spacing: 0.02em;
 					overflow-wrap: anywhere;
 				}
 				.station-page-header .station-address {
-					margin: 0 0 1.25rem;
+					margin: 0.25rem 0 1rem;
+					font-size: 0.875rem;
 				}
 				.station-map {
-					margin-bottom: 1.5rem;
+					margin-bottom: 1.25rem;
 				}
 				.station-map .map-canvas {
 					height: min(50vh, 20rem);
 				}
-				.station-page-prices h2 {
-					margin-bottom: 0.75rem;
-					font-size: 1.125rem;
+				.station-page-prices .station-prices {
+					background-color: var(--display);
+					border: 1px solid var(--line);
+					border-radius: var(--radius);
+					overflow: hidden;
 				}
-				.station-page-prices .price-data-date {
-					margin-top: 0.75rem;
+				.station-price {
+					display: flex;
+					align-items: center;
+					justify-content: space-between;
+					gap: 0.75rem;
+					padding: 0.5rem 0.75rem;
+					border-top: 1px solid var(--line-soft);
+				}
+				.station-price:first-child {
+					border-top: 0;
+				}
+				.station-price dt {
+					font-size: 0.875rem;
+					color: var(--mute);
+				}
+				.station-price dd {
+					font-family: var(--mono);
+					font-size: 1.375rem;
+					font-weight: 700;
+					font-variant-numeric: tabular-nums;
+					color: var(--led);
+					text-shadow: 0 0 10px var(--led-glow);
+					white-space: nowrap;
 				}
 				.station-details {
 					display: flex;
 					flex-wrap: wrap;
 					gap: 0.25rem 0.5rem;
-					margin-top: 1.25rem;
+					margin-top: 1rem;
 					font-size: 0.9375rem;
 				}
 				.station-details dt {
-					color: var(--text-muted);
+					color: var(--mute);
 				}
 				.station-details dd {
 					font-weight: 600;
 					overflow-wrap: anywhere;
 				}
-				.station-page .station-map-links {
-					margin-top: 1.25rem;
-					margin-left: 0;
-				}
 				.station-page-actions {
 					display: flex;
 					flex-wrap: wrap;
 					gap: 0.5rem;
-					margin-top: 1.25rem;
-				}
-				.station-page-actions .btn {
-					display: flex;
-					align-items: center;
-					min-height: 2.75rem;
-					font-size: 0.875rem;
-					white-space: normal;
+					margin-top: 0.75rem;
 				}
 
 				/* Notice after copying a share link */
@@ -488,15 +890,14 @@ templ Base(title, description string, t translations.Translations) {
 					bottom: 1.5rem;
 					left: 50%;
 					max-width: calc(100% - 2rem);
-					margin: 0;
 					padding: 0.625rem 1rem;
 					transform: translateX(-50%);
 					border-radius: 999px;
-					background-color: var(--text-dark);
-					color: var(--page-bg);
-					box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+					background-color: var(--led);
+					color: var(--on-led);
+					box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
 					font-size: 0.875rem;
-					font-weight: 500;
+					font-weight: 600;
 					pointer-events: none;
 				}
 				/* Stays rendered while empty, so screen readers announce new text. */
@@ -504,620 +905,51 @@ templ Base(title, description string, t translations.Translations) {
 					padding: 0;
 					box-shadow: none;
 				}
-				.radius-suggestions {
-					margin: 1.25rem 0;
-				}
-				.radius-suggestions h2 {
-					font-size: 1rem;
-					margin-bottom: 0.75rem;
-				}
-				.radius-suggestion-list {
-					display: grid;
-					gap: 0.625rem;
-				}
-				.radius-suggestion {
-					display: flex;
-					align-items: center;
-					justify-content: space-between;
-					gap: 0.75rem;
-					min-height: 3rem;
-					padding: 0.75rem;
-					border: 1px solid var(--control-border);
-					border-radius: 8px;
-					background-color: var(--card-bg);
-					color: var(--text-dark);
-					font-size: 0.9375rem;
-					text-decoration: none;
-				}
-				.radius-suggestion:first-child {
-					border-color: var(--green);
-					background-color: var(--distance-bg);
-				}
-				.radius-suggestion:hover {
-					border-color: var(--green);
-					background-color: var(--light-gray);
-				}
-				.radius-suggestion-count {
-					color: var(--text-muted);
-					font-size: 0.8125rem;
-					white-space: nowrap;
-				}
 
-				.form {
-				    padding-top: 100px;
-					background-color: transparent;
-					margin-bottom: 1rem;
-				}
-				.form-body {
-					padding: 1.25rem;
-				}
-				.form-title {
-					margin-bottom: 0.75rem;
-				}
-				.home-screen {
-					padding-top: 0;
-				}
-				.home-screen .form-body {
-					padding: 0;
-				}
-				.brand-banner {
-					display: block;
-					width: 100%;
-					height: auto;
-					overflow: hidden;
-				}
-				.brand-wordmark {
-					font-family: inherit;
-					font-size: 108px;
-					font-weight: 800;
-					letter-spacing: -6px;
-				}
-				.brand-kicker {
-					font-family: inherit;
-					font-size: 12px;
-					font-weight: 600;
-					letter-spacing: 2.4px;
-					text-transform: uppercase;
-					fill: var(--text-muted);
-				}
-				.brand-road {
-					stroke-dasharray: 1;
-					stroke-dashoffset: 0;
-					animation: brand-road-enter 950ms cubic-bezier(0.22, 1, 0.36, 1) both;
-				}
-				.brand-lane {
-					animation: brand-lane-enter 250ms 650ms ease both, brand-lane-flow 1600ms 900ms linear infinite;
-				}
-				.brand-waypoint-halo {
-					transform-box: fill-box;
-					transform-origin: center;
-					animation: brand-waypoint-pulse 2400ms 800ms ease-out infinite;
-				}
-				@keyframes brand-road-enter {
-					from { stroke-dashoffset: 1; }
-					to { stroke-dashoffset: 0; }
-				}
-				@keyframes brand-lane-enter {
-					from { opacity: 0; }
-					to { opacity: 0.65; }
-				}
-				@keyframes brand-lane-flow {
-					to { stroke-dashoffset: -23; }
-				}
-				@keyframes brand-waypoint-pulse {
-					from { transform: scale(0.45); opacity: 0.36; }
-					to { transform: scale(1.35); opacity: 0; }
-				}
-				.home-updated time {
-					white-space: nowrap;
-				}
-				.home-screen .form-text {
-					font-size: 0.875rem;
-					color: var(--text-muted);
-				}
-				.search-actions {
-					display: flex;
-					gap: 0.625rem;
-				}
-				.search-actions .btn {
-					min-height: 2.75rem;
-				}
-
-				.card {
-					border: 1px solid var(--medium-gray);
-					border-radius: var(--radius);
-					background-color: var(--card-bg);
-					margin-bottom: 1rem;
-				}
-				.card-body {
-					padding: 1.25rem;
-				}
-				.card-title {
-					font-size: 1.25rem;
-					font-weight: bold;
-				}
-				.card-subtitle {
-					font-weight: bold;
-				}
-				.mr-2 {
-					margin-right: 1rem;
-				}
-				.mr-4 {
-					margin-right: 2rem;
-				}
-
-				.alert {
-					padding: 0.75rem 1.25rem;
-					border-radius: var(--radius);
-					margin-bottom: 1rem;
-				}
-				.alert-info {
-					background-color: var(--info-bg);
-					border: 1px solid var(--info-border);
-					color: var(--info-text);
-				}
-				.alert-error {
-					background-color: var(--error-bg);
-					border: 1px solid var(--error-border);
-					color: var(--error-text);
-				}
-
-				/* Form elements */
-				.search-fields {
-					display: flex;
-					align-items: flex-end;
-					gap: 0.75rem;
-				}
-				.location-field {
-					flex: 1;
-					min-width: 0;
-				}
-				.radius-field {
-					flex: 0 0 6rem;
-				}
-				.search-fields .form-control {
-					height: 2.5rem;
-					font-family: inherit;
-				}
-				.form-label {
-					margin-bottom: 0.5rem;
-					display: block;
-					font-weight: 500;
-				}
-				.form-control {
-					display: block;
-					width: 100%;
-					padding: 0.375rem 0.75rem;
-					font-size: 1rem;
-					line-height: 1.5;
-					color: var(--text-dark);
-					background-color: var(--card-bg);
-					border: 1px solid var(--control-border);
-					border-radius: var(--radius);
-					transition: border-color 0.15s ease-in-out;
-				}
-				.form-control:focus {
-					outline: none;
-					border-color: var(--green);
-					box-shadow: 0 0 0 0.25rem var(--focus-ring);
-				}
-				.form-control::placeholder {
-					color: var(--text-muted);
-					opacity: 1;
-				}
-
-				/* Buttons */
-				.btn {
-    				text-align: right;
-					display: inline-block;
-					font-weight: 500;
-					text-align: center;
-					white-space: nowrap;
-					vertical-align: botom;
-					user-select: none;
-					border: 1px solid transparent;
-					padding: 0.375rem 0.75rem;
-					font-size: 1rem;
-					line-height: 1.5;
-					border-radius: var(--radius);
-					transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, color 0.15s ease-in-out;
-					cursor: pointer;
-					text-decoration: none;
-				}
-				.btn:focus-visible, .theme-toggle:focus-visible, .radius-suggestion:focus-visible, .site-brand:focus-visible {
-					outline: 2px solid var(--green);
-					outline-offset: 3px;
-				}
-				.btn-primary {
-					background-color: var(--green);
-					border-color: var(--green);
-					color: var(--on-primary);
-				}
-				.btn-primary:hover {
-					background-color: var(--green-hover);
-					border-color: var(--green-hover);
-				}
-				.btn-map, .btn-outline-dark {
-					color: var(--dark-gray);
-					border-color: var(--control-border);
-					background-color: var(--card-bg);
-				}
-				.btn-map:hover, .btn-outline-dark:hover {
-					border-color: var(--text-muted);
-					background-color: var(--light-gray);
-				}
-				.btn-sm {
-					padding: 0.10rem 0.50rem;
-					font-size: 0.80rem;
-				}
-
-				/* Custom components */
-				.station-card {
-					margin-bottom: 1rem;
-					border-color: var(--subtle-border);
-					border-radius: 12px;
-				}
-				.station-heading {
-					display: flex;
-					align-items: flex-start;
-					justify-content: space-between;
-					gap: 0.75rem;
-				}
-				.station-name {
-					min-width: 0;
-					font-size: 1.125rem;
-					line-height: 1.35;
-					overflow-wrap: anywhere;
-				}
-				.station-distance {
-					flex-shrink: 0;
-					padding: 0.25rem 0.5rem;
-					border-radius: 999px;
-					background-color: var(--distance-bg);
-					color: var(--green);
-					font-size: 0.75rem;
-					font-weight: 600;
-					white-space: nowrap;
-				}
-				.station-address {
-					margin: 0.5rem 0 1rem;
-					font-size: 0.875rem;
-					overflow-wrap: anywhere;
-				}
-				.station-prices {
-					display: grid;
-					grid-template-columns: repeat(2, minmax(0, 1fr));
-					gap: 0.5rem;
-				}
-				.station-price {
-					padding: 0.625rem 0.75rem;
-					background-color: var(--price-bg);
-					box-shadow: inset 0 0 0 1px var(--price-border);
-					border-radius: 8px;
-				}
-				.station-price dt {
-					font-size: 0.8125rem;
-					color: var(--text-muted);
-				}
-				.station-price dd {
-					margin-top: 0.125rem;
-					font-size: 1.0625rem;
-					font-weight: 600;
-					font-variant-numeric: tabular-nums;
-				}
-				.station-map-links {
-					display: grid;
-					grid-template-columns: repeat(3, minmax(0, 1fr));
-					gap: 0.5rem;
-					margin-top: 1rem;
-				}
-				.station-map-links .btn {
-					display: flex;
-					align-items: center;
-					justify-content: center;
-					min-height: 2.75rem;
-					border-radius: 8px;
-					font-size: 0.875rem;
-					white-space: normal;
-				}
-				.price-item {
-					margin-bottom: 0rem;
-				}
-
-				/* Daily price summary */
-				.daily-prices {
-					border-top: 1px solid var(--subtle-border);
-					padding-top: 1.25rem;
-				}
-				.daily-prices h2 {
-					font-size: 1.1rem;
-					margin-bottom: 0.5rem;
-				}
-				.price-summary-header {
-					display: flex;
-					align-items: baseline;
-					justify-content: space-between;
-					gap: 0.5rem;
-				}
-				.price-unit {
-					flex-shrink: 0;
-					font-size: 0.8rem;
-					font-weight: 600;
-					color: var(--text-muted);
-				}
-				.price-summary-note {
-					margin-top: 0.75rem;
-					font-size: 0.8125rem;
-					color: var(--text-muted);
-				}
-				.price-summary-note summary {
-					cursor: pointer;
-					padding: 0.5rem 0;
-				}
-				.price-summary-note p {
-					margin: 0.5rem 0 0;
-				}
-				.price-table-scroll {
-					overflow-x: auto;
-				}
-				.price-table {
-					width: 100%;
-					border-collapse: collapse;
-					font-size: 0.9rem;
-					font-variant-numeric: tabular-nums;
-				}
-				.price-table th, .price-table td {
-					padding: 0.5rem;
-					text-align: right;
-					border-bottom: 1px solid var(--subtle-border);
-				}
-				.price-table th:first-child {
-					text-align: left;
-				}
-				.price-table tbody th {
-					font-weight: 500;
-				}
-				.price-table thead th {
-					vertical-align: bottom;
-					overflow-wrap: anywhere;
-				}
-				.province-rankings {
-					margin-top: 1rem;
-					padding-top: 1rem;
-					border-top: 1px solid var(--subtle-border);
-				}
-				.province-rankings h3 {
-					font-size: 1rem;
-					margin-bottom: 0.375rem;
-				}
-				.province-description {
-					font-size: 0.8125rem;
-					margin-bottom: 0.75rem;
-				}
-				.province-controls {
-					display: flex;
-					align-items: center;
-					justify-content: space-between;
-					gap: 0.5rem;
-					margin-bottom: 1rem;
-					font-size: 0.875rem;
-				}
-				.province-controls .form-control {
-					width: 12rem;
-					max-width: 65%;
-					height: 2.75rem;
-					font-family: inherit;
-				}
-				.province-controls[hidden], .province-panel[hidden],
-				.province-rankings[data-enhanced] .province-fuel-heading {
-					display: none;
-				}
-				.province-rankings:not([data-enhanced]) .province-panel + .province-panel {
-					margin-top: 1.25rem;
-				}
-				.province-fuel-heading {
-					margin-bottom: 0.75rem;
-					font-size: 0.9375rem;
-				}
-				.province-groups {
-					display: grid;
-					gap: 1rem;
-				}
-				.province-group h4 {
-					font-size: 0.875rem;
-					margin-bottom: 0.375rem;
-				}
-				.province-cheapest h4 {
-					color: var(--green);
-				}
-				.province-list {
-					list-style: none;
-				}
-				.province-list li {
-					display: flex;
-					align-items: center;
-					justify-content: space-between;
-					gap: 0.625rem;
-					padding: 0.625rem 0;
-					border-bottom: 1px solid var(--subtle-border);
-				}
-				.province-name {
-					min-width: 0;
-					font-size: 0.8125rem;
-					font-weight: 600;
-					overflow-wrap: anywhere;
-				}
-				.province-price-data {
-					flex-shrink: 0;
-					text-align: right;
-				}
-				.province-amount {
-					font-size: 0.9375rem;
-					font-variant-numeric: tabular-nums;
-				}
-				.province-stations {
-					display: block;
-					font-size: 0.75rem;
-					color: var(--text-muted);
-				}
-
-				/* Footer styles */
+				/* Footer */
 				.footer {
-					flex-shrink: 0;
-					padding: 1rem 0;
-					width: 100%;
-					display: flex;
-					justify-content: center; /* Centers the footer content */
-					margin-top: auto; /* Pushes footer to the bottom when content is short */
+					padding: 2rem 1rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+					font-family: var(--mono);
+					font-size: 0.6875rem;
+					letter-spacing: 0.04em;
+					color: var(--mute);
+					text-align: center;
 				}
 
-				.footer p {
-					margin-bottom: 0; /* Remove bottom margin from footer paragraph */
-				}
-
-				/* Responsive adjustments */
-				@media (min-width: 640px) {
-					.province-groups {
-						grid-template-columns: repeat(2, minmax(0, 1fr));
-					}
-					.station-prices {
-						grid-template-columns: repeat(4, minmax(0, 1fr));
-					}
-					.station-map-links {
-						max-width: 28rem;
-						margin-left: auto;
-					}
-				}
-				@media (max-width: 768px) {
-					.col-md-6 {
-						flex: 0 0 100%;
-					}
-				}
-				@media (max-width: 480px) {
-					.site-header {
-						padding: 1.5rem 0 0;
-					}
-					.page-content {
-						padding: 0;
-					}
+				@media (max-width: 420px) {
 					.brand-kicker {
 						display: none;
 					}
-					.results-header h1 {
+					.totem tbody th {
+						width: 7.25rem;
+					}
+					.totem th, .totem td {
+						padding-inline: 0.5rem;
+					}
+					.totem .led {
 						font-size: 1.5rem;
-						line-height: 1.25;
-						letter-spacing: -0.025em;
 					}
-					.station-card .card-body {
-						padding: 0.875rem;
+					.fuel-tag {
+						padding-inline: 0.25rem;
+						font-size: 0.6875rem;
+						letter-spacing: 0;
 					}
-					.station-heading {
-						gap: 0.5rem;
+					.station-display {
+						min-width: 0;
 					}
-					.station-name {
-						font-size: 1rem;
-					}
-					.home-updated {
-						font-size: 0.9375rem;
-					}
-					.search-fields {
-						gap: 0.5rem;
-					}
-					.radius-field {
-						flex-basis: 5.5rem;
-					}
-					.home-screen .form-label {
-						font-size: 0.875rem;
-						margin-bottom: 0.375rem;
-					}
-					.home-screen .form-control {
-						height: 3rem;
-						border-radius: 8px;
-						padding-left: 0.625rem;
-						padding-right: 0.625rem;
-					}
-					.search-actions {
-						display: grid;
-						grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
-						gap: 0.5rem;
-					}
-					.search-actions .btn {
-						min-height: 3rem;
-						border-radius: 8px;
-						font-size: 0.9375rem;
-						white-space: normal;
-					}
-					.daily-prices {
-						margin-top: 1.5rem;
-						padding: 0.875rem;
-						border: 1px solid var(--subtle-border);
-						border-radius: 12px;
-						background-color: var(--surface-bg);
-					}
-					.daily-prices h2 {
-						font-size: 1rem;
-					}
-					.price-data-date {
-						font-size: 0.875rem;
-					}
-					.price-table {
-						table-layout: fixed;
-						font-size: 0.8125rem;
-					}
-					.price-table th, .price-table td {
-						padding: 0.625rem 0.25rem;
-					}
-					.price-table th:first-child {
-						width: 30%;
-						padding-left: 0;
-					}
-					.price-table thead th {
-						font-size: 0.75rem;
-					}
-					.price-table th:last-child, .price-table td:last-child {
-						padding-right: 0;
-					}
-					.price-table tbody td {
-						white-space: nowrap;
-					}
-					.footer {
-						padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
-						font-size: 0.75rem;
-						text-align: center;
+					.station-display .led {
+						font-size: 1.5rem;
 					}
 				}
-				@media (prefers-reduced-motion: reduce) {
-					.brand-road, .brand-lane, .brand-waypoint-halo {
-						animation: none;
-					}
-					.brand-road {
-						stroke-dasharray: none;
+				@media (max-width: 340px) {
+					.province-groups {
+						grid-template-columns: minmax(0, 1fr);
 					}
 				}
 			</style>
 		</head>
 		<body>
 			<div class="page-container">
-				<div class="theme-toolbar">
-					<button
-						type="button"
-						id="theme-toggle"
-						class="theme-toggle"
-						aria-label={ t.DarkMode }
-						aria-pressed="false"
-						data-light-label={ t.SwitchToLightTheme }
-						data-dark-label={ t.SwitchToDarkTheme }
-						hidden
-					>
-						<svg class="theme-icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-							<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"></path>
-						</svg>
-						<svg class="theme-icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
-							<circle cx="12" cy="12" r="4"></circle>
-							<path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
-						</svg>
-					</button>
-				</div>
 				<div class="container">
 					<header class="site-header">
 						<a class="site-brand" href={ templ.SafeURL("/?lang=" + t.Language) } aria-label="GasDB">
@@ -1128,41 +960,12 @@ templ Base(title, description string, t translations.Translations) {
 						{ children... }
 					</main>
 				</div>
-				<footer class="footer text-muted">
+				<footer class="footer">
 					<p>© { time.Now().Year() } { t.FooterCopyright } · { version.String() }</p>
 				</footer>
 			</div>
 			<p id="toast" class="toast" role="status" data-copied={ t.LinkCopied }></p>
 			<script>
-				(function() {
-					const root = document.documentElement;
-					const button = document.getElementById('theme-toggle');
-					const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
-					const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : systemTheme.matches;
-					function updateButton() {
-						const dark = isDark();
-						button.setAttribute('aria-pressed', String(dark));
-						button.title = dark ? button.dataset.lightLabel : button.dataset.darkLabel;
-					}
-					button.addEventListener('click', function() {
-						const theme = isDark() ? 'light' : 'dark';
-						root.dataset.theme = theme;
-						try { localStorage.setItem('gasdb-theme', theme); } catch (_) {}
-						updateButton();
-					});
-					systemTheme.addEventListener('change', updateButton);
-					window.addEventListener('storage', function(event) {
-						if (event.key !== 'gasdb-theme' && event.key !== null) return;
-						if (event.newValue === 'light' || event.newValue === 'dark') {
-							root.dataset.theme = event.newValue;
-						} else {
-							delete root.dataset.theme;
-						}
-						updateButton();
-					});
-					updateButton();
-					button.hidden = false;
-				})();
 				(function() {
 					const toast = document.getElementById('toast');
 					let toastTimer;

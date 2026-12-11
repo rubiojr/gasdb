@@ -2,39 +2,31 @@ package templates
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/rubiojr/gasdb/_server/internal/search"
 	"github.com/rubiojr/gasdb/_server/translations"
 	"github.com/rubiojr/gasdb/pkg/api"
 )
 
-templ ResultsPage(stations []api.StationWithDistance, query, resolvedLocation string, lat, lng, radius float64, err error, suggestions []search.RadiusSuggestion, resultsMap ResultsMap, t translations.Translations) {
+// ResultsPage lists the stations found by q, sorted by q.Fuel's price.
+templ ResultsPage(stations []api.StationWithDistance, q SearchQuery, resolvedLocation string, err error, suggestions []search.RadiusSuggestion, resultsMap ResultsMap, t translations.Translations) {
 	@Base(t.ResultsTitle, "", t) {
+		@SearchForm(q, t)
 		<div class="results">
 			<div class="results-header">
-				<h1>{ t.NearbyStations }</h1>
-				if query != "" {
-					<p class="results-location"><span class="text-muted">{ t.ResultsFor }</span><strong>{ query }</strong></p>
+				<h1 class="visually-hidden">{ t.NearbyStations }</h1>
+				if q.Location != "" {
+					<p class="results-location">{ t.ResultsFor } <strong>{ q.Location }</strong></p>
 					if resolvedLocation != "" {
-						<p class="results-location resolved-location"><span class="text-muted">{ t.ResolvedLocation }</span><strong>{ resolvedLocation }</strong></p>
+						<p class="results-location resolved-location">{ t.ResolvedLocation } <strong>{ resolvedLocation }</strong></p>
 					}
 				} else {
-					<p class="results-location"><span class="text-muted">{ t.ResultsForCoords }</span><strong>{ fmt.Sprintf("%.6f, %.6f", lat, lng) }</strong></p>
+					<p class="results-location">{ t.ResultsForCoords } <strong>{ fmt.Sprintf("%.6f, %.6f", q.Lat, q.Lng) }</strong></p>
 				}
-				<div class="results-toolbar">
-					<p class="results-radius"><span class="text-muted">{ t.RadiusLabel }</span><strong>{ fmt.Sprintf("%.1f km", radius) }</strong></p>
-					<div class="results-actions">
-						if len(stations) > 0 {
-							<button type="button" id="results-map-toggle" class="btn btn-outline-dark" aria-controls="results-map" aria-expanded="false" hidden>{ t.ShowMapButton }</button>
-						}
-						<a href={ templ.SafeURL("/?lang=" + t.Language) } class="btn btn-outline-dark">{ t.NewSearchButton }</a>
-					</div>
-				</div>
 			</div>
 			if len(stations) == 0 && err == nil {
 				<div class="alert alert-info">
-					{ t.NoStationsFound } { fmt.Sprintf("%.1f km", radius) } { t.OfYourLocation }
+					{ t.NoStationsFound } { decimal(q.RadiusKM, 1, t) } km { t.OfYourLocation }
 				</div>
 				if len(suggestions) > 0 {
 					<section class="radius-suggestions" aria-labelledby="radius-suggestions-heading">
@@ -60,46 +52,107 @@ templ ResultsPage(stations []api.StationWithDistance, query, resolvedLocation st
 					{ t.LocationNotFound }
 				</div>
 			} else {
-				<section
-					id="results-map"
-					class="results-map"
-					aria-label={ t.MapLabel }
-					data-stylesheet={ mapLibreStylesheet }
-					data-stylesheet-integrity={ mapLibreStylesheetIntegrity }
-					hidden
-				>
-					<div class="map-canvas"></div>
-					<p class="map-status" role="status"></p>
-				</section>
-				<p class="results-count text-muted">{ t.StationsFound } <strong>{ fmt.Sprintf("%d", len(stations)) }</strong> { t.StationsWithin } { fmt.Sprintf("%.1f km", radius) }</p>
-				for i, station := range stations {
-					@StationCard(station, fmt.Sprintf("station-%d", i), t)
-				}
-				@resultsMapScript(resultsMap, t)
+				@resultsList(stations, q, resultsMap, t)
 			}
 		</div>
 	}
 }
 
-templ StationCard(station api.StationWithDistance, id string, t translations.Translations) {
-	<article id={ id } class="card station-card">
+templ resultsList(stations []api.StationWithDistance, q SearchQuery, resultsMap ResultsMap, t translations.Translations) {
+	<nav class="fuel-switch" aria-label={ t.FuelLabel }>
+		for _, fuel := range fuelOptions(t) {
+			<a
+				href={ q.url(fuel.Key, t) }
+				class={ "fuel-btn", "fuel-" + fuel.Key }
+				aria-label={ fuel.Label }
+				if fuel.Key == selectedFuel(q.Fuel, t).Key {
+					aria-current="true"
+				}
+			>{ fuel.Short }</a>
+		}
+	</nav>
+	<div class="results-summary">
+		<p class="results-count">
+			if len(stations) == 1 {
+				{ t.OneStation }
+			} else {
+				{ fmt.Sprintf(t.StationCount, len(stations)) }
+			}
+		</p>
+		<p class="results-meta">{ t.RadiusLabel } { decimal(q.RadiusKM, 1, t) } km · { selectedFuel(q.Fuel, t).Label } · { t.SortedByPrice }</p>
+	</div>
+	<div class="results-actions">
+		<button type="button" id="results-map-toggle" class="btn btn-outline-dark" aria-controls="results-map" aria-expanded="false" hidden>{ t.ShowMapButton }</button>
+		<a href={ templ.SafeURL("/?lang=" + t.Language) } class="btn btn-outline-dark">{ t.NewSearchButton }</a>
+	</div>
+	<section
+		id="results-map"
+		class="results-map"
+		aria-label={ t.MapLabel }
+		data-stylesheet={ mapLibreStylesheet }
+		data-stylesheet-integrity={ mapLibreStylesheetIntegrity }
+		hidden
+	>
+		<div class="map-canvas"></div>
+		<p class="map-status" role="status"></p>
+	</section>
+	{{ fuel := selectedFuel(q.Fuel, t) }}
+	{{ cheapest := cheapestIndex(stations, fuel.Key) }}
+	for i, station := range stations {
+		@StationCard(station, fmt.Sprintf("station-%d", i), fuel, i == cheapest, t)
+	}
+	@resultsMapScript(resultsMap, t)
+}
+
+// StationCard shows a station with fuel's price on its display.
+templ StationCard(station api.StationWithDistance, id string, fuel fuelOption, cheapest bool, t translations.Translations) {
+	<article
+		id={ id }
+		class="card station-card"
+		if cheapest {
+			data-cheapest
+		}
+	>
 		<div class="card-body">
-			<div class="station-heading">
-				<h2 class="station-name">{ station.Station.Rotulo }</h2>
-				<span class="station-distance" aria-label={ fmt.Sprintf("%.2f %s", station.Distance/1000, t.KmAway) }>{ fmt.Sprintf("%.2f km", station.Distance/1000) }</span>
+			<div class="station-top">
+				<div>
+					<div class="station-heading">
+						<h2 class="station-name">{ station.Station.Rotulo }</h2>
+						if cheapest {
+							<span class="badge">{ t.CheapestBadge }</span>
+						}
+					</div>
+					<p class="station-address">{ stationAddress(station.Station) }</p>
+				</div>
+				<div class="station-display">
+					<span class="visually-hidden">{ fuel.Label }:</span>
+					if price := priceNumber(stationFuelPrice(station.Station, fuel.Key), t); price != "" {
+						<span class="led">{ price }</span>
+					} else {
+						<span class="led is-na" aria-hidden="true">—</span>
+						<span class="visually-hidden">{ t.NotAvailable }</span>
+					}
+					<small aria-hidden="true">{ fuel.Short } €/L</small>
+				</div>
 			</div>
-			<p class="station-address text-muted">{ station.Station.Direccion }</p>
-			<dl class="station-prices">
-				@StationPrice(t.Gasoline95, station.Station.PrecioGasolina95E5, t.NotAvailable)
-				@StationPrice(t.Gasoline98, station.Station.PrecioGasolina98E5, t.NotAvailable)
-				@StationPrice(t.Diesel, station.Station.PrecioGasoleoA, t.NotAvailable)
-				@StationPrice(t.PremiumDiesel, station.Station.PrecioGasoleoPremium, t.NotAvailable)
-			</dl>
+			<ul class="station-meta">
+				<li><span aria-hidden="true">📍 </span><b class="station-distance num" aria-label={ formatKM(station.Distance, t) + " " + t.KmAway }>{ formatKM(station.Distance, t) }</b></li>
+				if station.Station.Horario != "" {
+					<li><span aria-hidden="true">🕑 </span><b>{ station.Station.Horario }</b></li>
+				}
+				for _, other := range fuelOptions(t) {
+					if other.Key != fuel.Key {
+						if price := priceNumber(stationFuelPrice(station.Station, other.Key), t); price != "" {
+							<li><abbr title={ other.Label }>{ other.Short }</abbr> <b class="num">{ price }</b></li>
+						} else {
+							<li class="is-na"><abbr title={ other.Label }>{ other.Short }</abbr> <span aria-hidden="true">—</span><span class="visually-hidden">{ t.NotAvailable }</span></li>
+						}
+					}
+				}
+			</ul>
 			@StationLinks(station.Station, t) {
 				if station.Station.IDEESS != "" {
-					<a href={ stationURL(station.Station, t) } class="btn btn-map" aria-label={ t.StationPageAlt }>
-						{ t.StationPageButton }
-					</a>
+					<a href={ stationURL(station.Station, t) } class="btn btn-map" aria-label={ t.StationPageAlt }>{ t.StationPageButton }</a>
 				}
 			}
 		</div>
@@ -166,6 +219,15 @@ templ resultsMapScript(resultsMap ResultsMap, t translations.Translations) {
 		});
 		toggle.hidden = false;
 		if (new URLSearchParams(location.search).get('map') === '1') setOpen(true);
+		// Fuel buttons keep the map open.
+		document.querySelectorAll('.fuel-switch a').forEach(function(link) {
+			link.addEventListener('click', function() {
+				if (panel.hidden) return;
+				const url = new URL(link.href);
+				url.searchParams.set('map', '1');
+				link.href = url.href;
+			});
+		});
 
 		function setOpen(open) {
 			panel.hidden = !open;
@@ -225,12 +287,16 @@ templ resultsMapScript(resultsMap ResultsMap, t translations.Translations) {
 		}
 
 		function addRadius(map) {
-			// The container's accent-color resolves --green, which MapLibre can't
+			// The container's accent-color resolves --led, which MapLibre can't
 			// read as a CSS variable.
 			const color = getComputedStyle(container).accentColor;
 			map.addSource('search-radius', { type: 'geojson', data: circle(data.center, data.radius_km) });
 			map.addLayer({ id: 'search-radius-fill', type: 'fill', source: 'search-radius', paint: { 'fill-color': color, 'fill-opacity': 0.06 } });
 			map.addLayer({ id: 'search-radius-line', type: 'line', source: 'search-radius', paint: { 'line-color': color, 'line-width': 1.5, 'line-dasharray': [3, 2] } });
+		}
+
+		function formatPrice(price) {
+			return price.toFixed(3).replace('.', text.decimal || '.') + ' €';
 		}
 
 		function addMarkers(maplibregl, map) {
@@ -246,7 +312,7 @@ templ resultsMapScript(resultsMap ResultsMap, t translations.Translations) {
 			// Stations come cheapest first; adding them in reverse keeps the cheapest on top.
 			for (let i = data.stations.length - 1; i >= 0; i--) {
 				const station = data.stations[i];
-				const price = station.price === null ? text.not_available : station.price.toFixed(3) + ' €';
+				const price = station.price === null ? text.not_available : formatPrice(station.price);
 				const marker = document.createElement('div');
 				marker.className = 'map-marker';
 				marker.classList.toggle('map-marker-lowest', station.price === lowest);
@@ -254,7 +320,7 @@ templ resultsMapScript(resultsMap ResultsMap, t translations.Translations) {
 				marker.setAttribute('role', 'button');
 				marker.setAttribute('aria-label', station.name + ': ' + price);
 				marker.textContent = price;
-				const popup = new maplibregl.Popup({ offset: POPUP_OFFSET, maxWidth: 'min(20rem, calc(100% - 1.5rem))' }).setDOMContent(popupContent(i));
+				const popup = new maplibregl.Popup({ offset: POPUP_OFFSET, maxWidth: 'min(22rem, calc(100% - 1.5rem))' }).setDOMContent(popupContent(i));
 				popup.on('open', function() {
 					// Focusing the popup scrolls the clipped map container to show it.
 					// Undo that, and when the popup doesn't fit, pan its marker near the
@@ -295,20 +361,9 @@ templ resultsMapScript(resultsMap ResultsMap, t translations.Translations) {
 	</script>
 }
 
-templ StationPrice(label, price, notAvailable string) {
+templ StationPrice(label, price string, t translations.Translations) {
 	<div class="station-price">
-		<dt>{ strings.TrimSuffix(label, ":") }</dt>
-		<dd>{ formatPrice(price, notAvailable) }</dd>
+		<dt>{ fuelLabel(label) }</dt>
+		<dd>{ formatPrice(price, t) }</dd>
 	</div>
-}
-
-func formatPrice(value string, notAvailable string) string {
-	if value == "" {
-		return notAvailable
-	}
-	return strings.Replace(value, ",", ".", 1) + " €"
-}
-
-func formatDecimal(value string) string {
-	return strings.Replace(value, ",", ".", 1)
 }

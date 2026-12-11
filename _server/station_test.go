@@ -58,18 +58,20 @@ func TestStationPage(t *testing.T) {
 
 	for _, lang := range []string{"es", "en"} {
 		tr := translations.GetTranslations(lang)
+		price := localPrice(lang)
 		code, page := get("4375", lang)
 		require.Equal(t, 200, code)
 		assert.Contains(t, page, `<title>GasDB — BALLENOIL &lt;B&gt;, MADRID</title>`)
 		assert.Contains(t, page, `<h1>BALLENOIL &lt;B&gt;</h1>`)
 		assert.Contains(t, page, "28005 MADRID", "the province matches the town, so it's left out")
 		assert.NotContains(t, page, "(MADRID)")
+		assert.Contains(t, page, "Ronda Segovia, 37<br>28005 Madrid", "the address is shown in title case")
 		assert.Contains(t, page, `<dd>L-D: 24H</dd>`)
 		assert.Contains(t, page, tr.PriceDataDate+" "+data.Fecha)
-		assert.Contains(t, page, `<dd>1.729 €</dd>`)
-		assert.Contains(t, page, "<dt>"+tr.LPG+"</dt><dd>0.999 €</dd>", "extra fuels the station sells are listed")
+		assert.Contains(t, page, `<dd>`+price("1.729")+` €</dd>`)
+		assert.Contains(t, page, "<dt>"+tr.LPG+"</dt><dd>"+price("0.999")+" €</dd>", "extra fuels the station sells are listed")
 		assert.NotContains(t, page, "<dt>"+tr.CNG+"</dt>", "fuels it doesn't sell are not")
-		assert.Contains(t, page, `<meta property="og:description" content="RONDA SEGOVIA, 37, 28005 MADRID · `+strings.TrimSuffix(tr.Gasoline95, ":")+`: 1.729 € · `)
+		assert.Contains(t, page, `<meta property="og:description" content="RONDA SEGOVIA, 37, 28005 MADRID · `+strings.TrimSuffix(tr.Gasoline95, ":")+`: `+price("1.729")+` € · `)
 		assert.Contains(t, page, `href="/station/4375?lang=`+lang+`"`)
 		assert.Contains(t, page, `data-share data-share-title="BALLENOIL &lt;B&gt;, MADRID"`)
 		assert.Contains(t, page, `href="/search?lang=`+lang+`&amp;lat=40.410250&amp;lng=-3.717528"`)
@@ -93,7 +95,7 @@ func TestResultCardsLinkStationPage(t *testing.T) {
 	}
 	tr := translations.GetEnglishTranslations()
 	var output strings.Builder
-	require.NoError(t, templates.ResultsPage(stations, "query", "", 40.4, -3.7, 5, nil, nil, templates.ResultsMap{}, tr).Render(context.Background(), &output))
+	require.NoError(t, templates.ResultsPage(stations, templates.SearchQuery{Location: "query", Lat: 40.4, Lng: -3.7, RadiusKM: 5}, "", nil, nil, templates.ResultsMap{}, tr).Render(context.Background(), &output))
 	page := output.String()
 	assert.Contains(t, page, `<a href="/station/4375?lang=en" class="btn btn-map" aria-label="`+html.EscapeString(tr.StationPageAlt)+`">`+tr.StationPageButton+`</a>`)
 	assert.Equal(t, 1, strings.Count(page, `href="/station/`), "stations without an ID have no page")

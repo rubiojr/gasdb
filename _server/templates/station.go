@@ -11,7 +11,7 @@ import (
 
 // StationMap is embedded in the station page as JSON and drawn by its map.
 type StationMap struct {
-	Style string  `json:"style"` // MapLibre style URL, light in every theme
+	Style string  `json:"style"` // MapLibre style URL, light on the dark site
 	Lng   float64 `json:"lng"`
 	Lat   float64 `json:"lat"`
 }
@@ -42,6 +42,15 @@ func stationTitle(station *api.GasStation) string {
 		return station.Rotulo
 	}
 	return station.Rotulo + ", " + station.Localidad
+}
+
+// stationAddress is the street address and town, as written in place names.
+func stationAddress(station *api.GasStation) string {
+	address := titleCase(station.Direccion)
+	if station.Localidad == "" {
+		return address
+	}
+	return strings.Trim(address+" · "+titleCase(station.Localidad), " ·")
 }
 
 // stationLocality is the postal code and town, plus the province when it
@@ -90,7 +99,7 @@ func stationDescription(station *api.GasStation, t translations.Translations) st
 	parts := []string{strings.Trim(station.Direccion+", "+stationLocality(station), ", ")}
 	for _, price := range mainPrices(station, t) {
 		if price.Price != "" {
-			parts = append(parts, strings.TrimSuffix(price.Label, ":")+": "+formatPrice(price.Price, ""))
+			parts = append(parts, strings.TrimSuffix(price.Label, ":")+": "+formatPrice(price.Price, t))
 		}
 	}
 	return strings.Join(parts, " · ")

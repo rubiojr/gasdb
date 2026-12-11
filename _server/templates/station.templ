@@ -13,9 +13,9 @@ templ StationPage(station *api.GasStation, published string, stationMap StationM
 			<header class="station-page-header">
 				<h1>{ station.Rotulo }</h1>
 				<p class="station-address text-muted">
-					{ station.Direccion }
+					{ titleCase(station.Direccion) }
 					<br/>
-					{ stationLocality(station) }
+					{ titleCase(stationLocality(station)) }
 				</p>
 			</header>
 			<section class="station-map" aria-label={ t.StationMapLabel }>
@@ -23,17 +23,17 @@ templ StationPage(station *api.GasStation, published string, stationMap StationM
 				<p class="map-status" role="status"></p>
 			</section>
 			<section class="station-page-prices" aria-labelledby="station-prices-heading">
-				<h2 id="station-prices-heading">{ t.StationPrices }</h2>
+				<h2 id="station-prices-heading" class="section-head mono-label">{ t.StationPrices } <span aria-hidden="true">€/L</span></h2>
 				<dl class="station-prices">
 					for _, price := range mainPrices(station, t) {
-						@StationPrice(price.Label, price.Price, t.NotAvailable)
+						@StationPrice(price.Label, price.Price, t)
 					}
 					for _, price := range extraPrices(station, t) {
-						@StationPrice(price.Label, price.Price, t.NotAvailable)
+						@StationPrice(price.Label, price.Price, t)
 					}
 				</dl>
 				if published != "" {
-					<p class="price-data-date text-muted"><small>{ t.PriceDataDate } { published }</small></p>
+					<p class="price-data-date">{ t.PriceDataDate } { published }</p>
 				}
 			</section>
 			if station.Horario != "" {

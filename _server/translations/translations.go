@@ -3,6 +3,8 @@ package translations
 // Translations contains all text strings for the application
 type Translations struct {
 	Language string
+	// DecimalSeparator separates the decimals of prices and distances.
+	DecimalSeparator string
 
 	// Page titles
 	HomeTitle    string
@@ -11,7 +13,6 @@ type Translations struct {
 	// Home page
 	HomeHeading             string
 	BrandEyebrow            string
-	LastUpdated             string
 	LocationLabel           string
 	RadiusLabel             string
 	LocationPlaceholder     string
@@ -31,6 +32,8 @@ type Translations struct {
 	LowPrice                  string
 	AveragePrice              string
 	HighPrice                 string
+	LowShort                  string
+	HighShort                 string
 	ProvincesTitle            string
 	ProvincePricesDescription string
 	ProvincePricesUnavailable string
@@ -62,6 +65,8 @@ type Translations struct {
 	SearchWithinRadius        string
 	OneStation                string
 	StationCount              string
+	SortedByPrice             string
+	CheapestBadge             string
 
 	// Results map
 	ShowMapButton  string
@@ -89,6 +94,11 @@ type Translations struct {
 	Diesel            string
 	PremiumDiesel     string
 	NotAvailable      string
+	// Short fuel names for buttons and price lists
+	Gasoline95Short    string
+	Gasoline98Short    string
+	DieselShort        string
+	PremiumDieselShort string
 
 	// Station page
 	StationNotFoundTitle string
@@ -111,11 +121,6 @@ type Translations struct {
 
 	// Footer
 	FooterCopyright string
-
-	// Theme switch
-	DarkMode           string
-	SwitchToLightTheme string
-	SwitchToDarkTheme  string
 }
 
 // GetTranslations returns translations for the specified language

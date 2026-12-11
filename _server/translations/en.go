@@ -3,7 +3,8 @@ package translations
 // GetEnglishTranslations returns all English text strings
 func GetEnglishTranslations() Translations {
 	return Translations{
-		Language: "en",
+		Language:         "en",
+		DecimalSeparator: ".",
 		// Page titles
 		HomeTitle:    "GasDB — Fuel prices in Spain",
 		ResultsTitle: "GasDB — Search results",
@@ -11,13 +12,12 @@ func GetEnglishTranslations() Translations {
 		// Home page
 		HomeHeading:             "GasDB",
 		BrandEyebrow:            "Fuel prices in Spain",
-		LastUpdated:             "📅 Fuel prices last updated:",
-		LocationLabel:           "Location",
+		LocationLabel:           "Where are you filling up?",
 		RadiusLabel:             "Radius",
 		LocationPlaceholder:     "City or address",
 		LocationExample:         "Example: Tibidabo, Barcelona",
 		SearchButton:            "Search",
-		UseLocationButton:       "Use My Location",
+		UseLocationButton:       "My location",
 		GeolocationNotSupported: "Geolocation not supported",
 
 		TodayPrices:               "Today's prices in Spain",
@@ -30,11 +30,13 @@ func GetEnglishTranslations() Translations {
 		LowPrice:                  "Lowest station price",
 		AveragePrice:              "National average",
 		HighPrice:                 "Highest station price",
+		LowShort:                  "min",
+		HighShort:                 "max",
 		ProvincesTitle:            "Provinces",
 		ProvincePricesDescription: "Province averages for the selected fuel · €/L",
 		ProvincePricesUnavailable: "No province price data for this fuel.",
-		CheapestProvinces:         "Lowest province averages",
-		MostExpensiveProvinces:    "Highest province averages",
+		CheapestProvinces:         "Cheapest",
+		MostExpensiveProvinces:    "Most expensive",
 
 		// Geolocation messages
 		RequestingLocation:  "Requesting your location...",
@@ -61,6 +63,8 @@ func GetEnglishTranslations() Translations {
 		SearchWithinRadius:        "Search within %d km",
 		OneStation:                "1 station",
 		StationCount:              "%d stations",
+		SortedByPrice:             "by price",
+		CheapestBadge:             "Cheapest",
 
 		// Results map
 		ShowMapButton:  "🗺️ Show map",
@@ -87,6 +91,11 @@ func GetEnglishTranslations() Translations {
 		PremiumDiesel:     "Premium Diesel:",
 		NotAvailable:      "N/A",
 
+		Gasoline95Short:    "95",
+		Gasoline98Short:    "98",
+		DieselShort:        "Diesel",
+		PremiumDieselShort: "Diesel+",
+
 		// Station page
 		StationNotFoundTitle: "GasDB — Station not found",
 		StationNotFound:      "This fuel station was not found. It may have closed or no longer report prices.",
@@ -107,9 +116,6 @@ func GetEnglishTranslations() Translations {
 		Hydrogen:          "Hydrogen",
 
 		// Footer
-		FooterCopyright:    "Fuel Station Finder Spain",
-		DarkMode:           "Dark mode",
-		SwitchToLightTheme: "Switch to light mode",
-		SwitchToDarkTheme:  "Switch to dark mode",
+		FooterCopyright: "Fuel Station Finder Spain",
 	}
 }

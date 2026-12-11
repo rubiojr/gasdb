@@ -1,0 +1,132 @@
+package templates
+
+import (
+	"github.com/rubiojr/gasdb/_server/translations"
+	"strconv"
+)
+
+// SearchForm is the search panel on the home and results pages. A search by
+// coordinates keeps them, so changing the radius repeats it; typing a place
+// takes precedence, as the location wins over coordinates.
+templ SearchForm(q SearchQuery, t translations.Translations) {
+	<form action="/search" method="get" id="searchForm" class="search-panel">
+		<input type="hidden" name="lang" value={ t.Language }/>
+		if q.Fuel != "" {
+			<input type="hidden" name="fuel" value={ q.Fuel }/>
+		}
+		<label for="location" class="search-label">{ t.LocationLabel }</label>
+		<div class="search-row">
+			<input
+				type="text"
+				class="search-input"
+				id="location"
+				name="location"
+				value={ q.Location }
+				placeholder={ t.LocationPlaceholder }
+				enterkeyhint="search"
+			/>
+			<button type="submit" class="btn btn-go">{ t.SearchButton }</button>
+		</div>
+		<fieldset class="search-options">
+			<legend class="visually-hidden">{ t.RadiusLabel }</legend>
+			for _, radius := range radiusChoices(searchRadius(q)) {
+				<label class="chip">
+					<input type="radio" name="radius" value={ formatRadius(radius) } checked?={ radius == searchRadius(q) }/>
+					{ formatRadius(radius) } km
+				</label>
+			}
+			<button type="button" id="geolocateBtn" class="gps">⌖ { t.UseLocationButton }</button>
+		</fieldset>
+		<p class="search-hint">{ t.LocationExample }</p>
+		<input type="hidden" id="latitude" name="lat" value={ searchCoordinate(q, q.Lat) }/>
+		<input type="hidden" id="longitude" name="lng" value={ searchCoordinate(q, q.Lng) }/>
+	</form>
+	<div id="geoStatus" class="alert alert-info" role="status" hidden></div>
+	<div
+		id="translations"
+		hidden
+		data-geolocation-not-supported={ t.GeolocationNotSupported }
+		data-requesting-location={ t.RequestingLocation }
+		data-location-found={ t.LocationFound }
+		data-permission-denied={ t.PermissionDenied }
+		data-location-unavailable={ t.LocationUnavailable }
+		data-location-timeout={ t.LocationTimeout }
+		data-unknown-error={ t.UnknownError }
+	></div>
+	<script>
+		(function() {
+			const form = document.getElementById('searchForm');
+			const geolocateBtn = document.getElementById('geolocateBtn');
+			const geoStatus = document.getElementById('geoStatus');
+			const locationInput = document.getElementById('location');
+			const latInput = document.getElementById('latitude');
+			const lngInput = document.getElementById('longitude');
+			const text = document.getElementById('translations').dataset;
+
+			// Picking a radius repeats the search once there is a place to search.
+			form.addEventListener('change', function(event) {
+				if (event.target.name !== 'radius') return;
+				if (locationInput.value.trim() !== '' || latInput.value !== '') form.submit();
+			});
+			// A typed place replaces the coordinates of a previous search.
+			locationInput.addEventListener('input', function() {
+				latInput.value = '';
+				lngInput.value = '';
+			});
+
+			if (!navigator.geolocation) {
+				geolocateBtn.disabled = true;
+				geolocateBtn.textContent = text.geolocationNotSupported;
+				return;
+			}
+			geolocateBtn.addEventListener('click', function() {
+				geoStatus.hidden = false;
+				geoStatus.className = 'alert alert-info';
+				geoStatus.textContent = text.requestingLocation;
+				navigator.geolocation.getCurrentPosition(
+					function(position) {
+						latInput.value = position.coords.latitude;
+						lngInput.value = position.coords.longitude;
+						// Coordinates are only used without a location.
+						locationInput.value = '';
+						geoStatus.textContent = text.locationFound;
+						form.submit();
+					},
+					function(error) {
+						geoStatus.className = 'alert alert-error';
+						switch (error.code) {
+							case error.PERMISSION_DENIED:
+								geoStatus.textContent = text.permissionDenied;
+								break;
+							case error.POSITION_UNAVAILABLE:
+								geoStatus.textContent = text.locationUnavailable;
+								break;
+							case error.TIMEOUT:
+								geoStatus.textContent = text.locationTimeout;
+								break;
+							default:
+								geoStatus.textContent = text.unknownError;
+						}
+					},
+					{ enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+				);
+			});
+		})();
+	</script>
+}
+
+// searchRadius is the radius to select, the default 5 km on the home page.
+func searchRadius(q SearchQuery) float64 {
+	if q.RadiusKM <= 0 {
+		return 5
+	}
+	return q.RadiusKM
+}
+
+// searchCoordinate keeps a coordinate search's coordinates in the form.
+func searchCoordinate(q SearchQuery, value float64) string {
+	if q.Location != "" || (q.Lat == 0 && q.Lng == 0) {
+		return ""
+	}
+	return strconv.FormatFloat(value, 'f', -1, 64)
+}

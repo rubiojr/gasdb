@@ -29,6 +29,7 @@ type mapText struct {
 	Unavailable  string            `json:"unavailable"`
 	SearchCenter string            `json:"search_center"`
 	NotAvailable string            `json:"not_available"`
+	Decimal      string            `json:"decimal"`
 	Locale       map[string]string `json:"locale,omitempty"`
 }
 
@@ -40,6 +41,7 @@ func newMapText(t translations.Translations) mapText {
 		Unavailable:  t.MapUnavailable,
 		SearchCenter: t.SearchCenter,
 		NotAvailable: t.NotAvailable,
+		Decimal:      t.DecimalSeparator,
 		Locale:       t.MapLocale,
 	}
 }

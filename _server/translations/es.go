@@ -3,7 +3,8 @@ package translations
 // GetSpanishTranslations returns all Spanish text strings
 func GetSpanishTranslations() Translations {
 	return Translations{
-		Language: "es",
+		Language:         "es",
+		DecimalSeparator: ",",
 		// Page titles
 		HomeTitle:    "GasDB — Precios de carburantes en España",
 		ResultsTitle: "GasDB — Resultados",
@@ -11,13 +12,12 @@ func GetSpanishTranslations() Translations {
 		// Home page
 		HomeHeading:             "GasDB",
 		BrandEyebrow:            "Carburantes en España",
-		LastUpdated:             "📅 Precios actualizados el:",
-		LocationLabel:           "Ubicación",
+		LocationLabel:           "¿Dónde repostas?",
 		RadiusLabel:             "Radio",
 		LocationPlaceholder:     "Ciudad o dirección",
 		LocationExample:         "Ejemplo: Tibidabo, Barcelona",
 		SearchButton:            "Buscar",
-		UseLocationButton:       "Usar Mi Ubicación",
+		UseLocationButton:       "Mi ubicación",
 		GeolocationNotSupported: "Geolocalización no soportada",
 
 		TodayPrices:               "Precios de hoy en España",
@@ -30,11 +30,13 @@ func GetSpanishTranslations() Translations {
 		LowPrice:                  "Mínimo por estación",
 		AveragePrice:              "Media nacional",
 		HighPrice:                 "Máximo por estación",
+		LowShort:                  "mín",
+		HighShort:                 "máx",
 		ProvincesTitle:            "Provincias",
 		ProvincePricesDescription: "Medias provinciales del carburante seleccionado · €/L",
 		ProvincePricesUnavailable: "Sin datos provinciales para este carburante.",
-		CheapestProvinces:         "Medias provinciales más bajas",
-		MostExpensiveProvinces:    "Medias provinciales más altas",
+		CheapestProvinces:         "Más baratas",
+		MostExpensiveProvinces:    "Más caras",
 
 		// Geolocation messages
 		RequestingLocation:  "Obteniendo tu ubicación...",
@@ -61,6 +63,8 @@ func GetSpanishTranslations() Translations {
 		SearchWithinRadius:        "Buscar en %d km",
 		OneStation:                "1 gasolinera",
 		StationCount:              "%d gasolineras",
+		SortedByPrice:             "por precio",
+		CheapestBadge:             "Más barata",
 
 		// Results map
 		ShowMapButton:  "🗺️ Ver mapa",
@@ -98,6 +102,11 @@ func GetSpanishTranslations() Translations {
 		PremiumDiesel:     "Diésel Premium:",
 		NotAvailable:      "N/D",
 
+		Gasoline95Short:    "95",
+		Gasoline98Short:    "98",
+		DieselShort:        "Diésel",
+		PremiumDieselShort: "Diésel+",
+
 		// Station page
 		StationNotFoundTitle: "GasDB — Gasolinera no encontrada",
 		StationNotFound:      "No se encontró esta gasolinera. Puede que haya cerrado o que ya no publique precios.",
@@ -118,9 +127,6 @@ func GetSpanishTranslations() Translations {
 		Hydrogen:          "Hidrógeno",
 
 		// Footer
-		FooterCopyright:    "Buscador de Gasolineras España",
-		DarkMode:           "Modo oscuro",
-		SwitchToLightTheme: "Cambiar a modo claro",
-		SwitchToDarkTheme:  "Cambiar a modo oscuro",
+		FooterCopyright: "Buscador de Gasolineras España",
 	}
 }

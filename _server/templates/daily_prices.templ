@@ -1,14 +1,14 @@
 package templates
 
 import (
-	"fmt"
 	"github.com/rubiojr/gasdb/_server/internal/pricesummary"
 	"github.com/rubiojr/gasdb/_server/translations"
 )
 
+// DailyPrices shows the national prices as a pump sign, then the provinces.
 templ DailyPrices(summary pricesummary.Summary, t translations.Translations) {
-	<section class="daily-prices mt-3" aria-labelledby="daily-prices-heading">
-		<div class="price-summary-header">
+	<section class="daily-prices" aria-labelledby="daily-prices-heading">
+		<div class="section-head mono-label">
 			<h2 id="daily-prices-heading">
 				if summary.Today {
 					{ t.TodayPrices }
@@ -17,33 +17,30 @@ templ DailyPrices(summary pricesummary.Summary, t translations.Translations) {
 				}
 			</h2>
 			if summary.Available {
-				<span class="price-unit">€/L</span>
+				<span>€/L</span>
 			}
 		</div>
 		if !summary.Available {
 			<p class="text-muted">{ t.PricesUnavailable }</p>
 		} else {
+			<table class="totem">
+				<thead class="visually-hidden">
+					<tr>
+						<th scope="col">{ t.FuelLabel }</th>
+						<th scope="col">{ t.LowPrice } / { t.HighPrice }</th>
+						<th scope="col">{ t.AveragePrice }</th>
+					</tr>
+				</thead>
+				<tbody>
+					@DailyPriceRow(FuelGasoline95, t.Gasoline95, summary.Gasoline95, t)
+					@DailyPriceRow(FuelGasoline98, t.Gasoline98, summary.Gasoline98, t)
+					@DailyPriceRow(FuelDiesel, t.Diesel, summary.Diesel, t)
+					@DailyPriceRow(FuelPremiumDiesel, t.PremiumDiesel, summary.PremiumDiesel, t)
+				</tbody>
+			</table>
 			if summary.Date != "" {
-				<p class="price-data-date text-muted mb-2"><small>{ t.PriceDataDate } { summary.Date }</small></p>
+				<p class="price-data-date">{ t.PriceDataDate } { summary.Date }</p>
 			}
-			<div class="price-table-scroll">
-				<table class="price-table">
-					<thead>
-						<tr>
-							<th scope="col">{ t.FuelLabel }</th>
-							<th scope="col">{ t.LowPrice }</th>
-							<th scope="col">{ t.AveragePrice }</th>
-							<th scope="col">{ t.HighPrice }</th>
-						</tr>
-					</thead>
-					<tbody>
-						@DailyPriceRow(t.Gasoline95, summary.Gasoline95, t)
-						@DailyPriceRow(t.Gasoline98, summary.Gasoline98, t)
-						@DailyPriceRow(t.Diesel, summary.Diesel, t)
-						@DailyPriceRow(t.PremiumDiesel, summary.PremiumDiesel, t)
-					</tbody>
-				</table>
-			</div>
 			<details class="price-summary-note">
 				<summary>{ t.PriceSummaryMethod }</summary>
 				<p>{ t.PriceSummaryDescription }</p>
@@ -53,17 +50,18 @@ templ DailyPrices(summary pricesummary.Summary, t translations.Translations) {
 	</section>
 }
 
-templ DailyPriceRow(fuel string, prices pricesummary.Prices, t translations.Translations) {
+templ DailyPriceRow(fuel, label string, prices pricesummary.Prices, t translations.Translations) {
 	<tr>
-		<th scope="row">{ fuel }</th>
+		<th scope="row"><span class={ "fuel-tag", "fuel-" + fuel }>{ fuelLabel(label) }</span></th>
 		if prices.Count > 0 {
-			<td>{ fmt.Sprintf("%.3f", prices.Low) }</td>
-			<td>{ fmt.Sprintf("%.3f", prices.Average) }</td>
-			<td>{ fmt.Sprintf("%.3f", prices.High) }</td>
+			<td class="totem-range">
+				<span><abbr title={ t.LowPrice }>{ t.LowShort }</abbr> <b class="num">{ decimal(prices.Low, 3, t) }</b></span>
+				<span><abbr title={ t.HighPrice }>{ t.HighShort }</abbr> <b class="num">{ decimal(prices.High, 3, t) }</b></span>
+			</td>
+			<td class="led">{ decimal(prices.Average, 3, t) }</td>
 		} else {
-			<td>{ t.NotAvailable }</td>
-			<td>{ t.NotAvailable }</td>
-			<td>{ t.NotAvailable }</td>
+			<td class="totem-range">{ t.NotAvailable }</td>
+			<td class="totem-na">{ t.NotAvailable }</td>
 		}
 	</tr>
 }

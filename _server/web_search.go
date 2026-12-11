@@ -37,17 +37,14 @@ func (h webSearchHandler) search(w http.ResponseWriter, r *http.Request) {
 	}
 
 	radius := webSearchRadius(query.Get("radius"))
-	fuelType := query.Get("fuel")
-	if fuelType == "" {
-		fuelType = fuelGasoline95
-	}
+	fuelType := webSearchFuel(query.Get("fuel"))
 
 	var point geocodedLocation
 	if location != "" {
 		var err error
 		point, err = h.geocoder.lookup(r.Context(), location)
 		if err != nil {
-			h.renderLookupError(w, r, location, radius, err, &t)
+			h.renderLookupError(w, r, templates.SearchQuery{Location: location, RadiusKM: radius, Fuel: fuelType}, err, &t)
 			return
 		}
 	} else {
@@ -83,14 +80,15 @@ func (h webSearchHandler) search(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	resultsMap := newResultsMap(stations, point.lat, point.lng, radius, fuelType, h.mapStyle)
-	page := templates.ResultsPage(stations, location, point.name, point.lat, point.lng, radius, nil, suggestions, resultsMap, t)
+	q := templates.SearchQuery{Location: location, Lat: point.lat, Lng: point.lng, RadiusKM: radius, Fuel: fuelType}
+	page := templates.ResultsPage(stations, q, point.name, nil, suggestions, resultsMap, t)
 	if err := page.Render(r.Context(), w); err != nil {
 		h.logger.Error("Error rendering results page", "error", err)
 	}
 }
 
 func (h webSearchHandler) renderLookupError(
-	w http.ResponseWriter, r *http.Request, location string, radius float64, lookupErr error, t *translations.Translations,
+	w http.ResponseWriter, r *http.Request, q templates.SearchQuery, lookupErr error, t *translations.Translations,
 ) {
 	status := http.StatusNotFound
 	if !errors.Is(lookupErr, errLocationNotFound) {
@@ -99,7 +97,7 @@ func (h webSearchHandler) renderLookupError(
 		h.logger.Error("Location lookup failed", "error", lookupErr)
 	}
 	w.WriteHeader(status)
-	page := templates.ResultsPage(nil, location, "", 0, 0, radius, lookupErr, nil, templates.ResultsMap{}, *t)
+	page := templates.ResultsPage(nil, q, "", lookupErr, nil, templates.ResultsMap{}, *t)
 	if err := page.Render(r.Context(), w); err != nil {
 		h.logger.Error("Error rendering location lookup error page", "error", err)
 	}
@@ -111,6 +109,21 @@ func webSearchRadius(raw string) float64 {
 		return DefaultRadius
 	}
 	return radius
+}
+
+// webSearchFuel is the fuel the results page compares: one of the four the
+// site shows, by its own name or the JSON API's aliases, or gasoline 95.
+func webSearchFuel(raw string) string {
+	switch strings.ToLower(raw) {
+	case "gasolina98", "gasolina98e5":
+		return templates.FuelGasoline98
+	case "gasoleo", "gasoleoa":
+		return templates.FuelDiesel
+	case fuelPremiumDieselLower:
+		return templates.FuelPremiumDiesel
+	default:
+		return templates.FuelGasoline95
+	}
 }
 
 func webSearchStations(nearby []*api.GasStation, point geocodedLocation, radiusMeters float64, fuelType string) []api.StationWithDistance {
@@ -127,20 +140,24 @@ func webSearchStations(nearby []*api.GasStation, point geocodedLocation, radiusM
 	}
 
 	sort.Slice(stations, func(i, j int) bool {
-		priceI := getFuelPrice(stations[i].Station, fuelType)
-		priceJ := getFuelPrice(stations[j].Station, fuelType)
-		if priceI > 0 && priceJ > 0 {
-			return priceI < priceJ
-		}
-		if priceI > 0 && priceJ == 0 {
-			return true
-		}
-		if priceI == 0 && priceJ > 0 {
-			return false
-		}
-		return stations[i].Distance < stations[j].Distance
+		return cheaperOrNearer(
+			getFuelPrice(stations[i].Station, fuelType), stations[i].Distance,
+			getFuelPrice(stations[j].Station, fuelType), stations[j].Distance,
+		)
 	})
 	return stations
+}
+
+// cheaperOrNearer orders stations by price, those without one last, then by
+// distance. A price of 0 means the station doesn't sell the fuel.
+func cheaperOrNearer(priceI, distanceI, priceJ, distanceJ float64) bool {
+	if (priceI > 0) != (priceJ > 0) {
+		return priceI > 0
+	}
+	if priceI != priceJ {
+		return priceI < priceJ
+	}
+	return distanceI < distanceJ
 }
 
 func getFuelPrice(station *api.GasStation, fuelType string) float64 {

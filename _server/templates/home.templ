@@ -1,136 +1,14 @@
 package templates
 
 import (
-	"time"
 	"github.com/rubiojr/gasdb/_server/internal/pricesummary"
 	"github.com/rubiojr/gasdb/_server/translations"
 )
 
-templ Home(lastUpdate *time.Time, summary pricesummary.Summary, t translations.Translations) {
+templ Home(summary pricesummary.Summary, t translations.Translations) {
 	@Base(t.HomeTitle, "", t) {
-		<div class="form home-screen">
-			<div class="form-body">
-				<h1 class="visually-hidden">{ t.HomeHeading }</h1>
-				if lastUpdate != nil {
-					<p class="home-updated text-muted mb-3">
-						<small>{ t.LastUpdated } <time datetime={ lastUpdate.Format("2006-01-02") }>{ lastUpdate.Format("2006-01-02") }</time></small>
-					</p>
-				}
-				<form action="/search" method="get" id="searchForm">
-					<input type="hidden" name="lang" value={ t.Language }/>
-					<div class="search-fields mb-3">
-						<div class="location-field">
-							<label for="location" class="form-label">{ t.LocationLabel }</label>
-							<input
-								type="text"
-								class="form-control"
-								id="location"
-								name="location"
-								placeholder={ t.LocationPlaceholder }
-							/>
-						</div>
-						<div class="radius-field">
-							<label for="radius" class="form-label">{ t.RadiusLabel }</label>
-							<select id="radius" name="radius" class="form-control">
-								<option value="5" selected>5 km</option>
-								<option value="10">10 km</option>
-								<option value="25">25 km</option>
-								<option value="50">50 km</option>
-							</select>
-						</div>
-					</div>
-					<p class="form-text">{ t.LocationExample }</p>
-					<!-- Hidden inputs for latitude and longitude -->
-					<input type="hidden" id="latitude" name="lat"/>
-					<input type="hidden" id="longitude" name="lng"/>
-					<div class="search-actions mb-3">
-						<button type="submit" class="btn btn-primary">{ t.SearchButton }</button>
-						<button type="button" id="geolocateBtn" class="btn btn-outline-dark">{ t.UseLocationButton }</button>
-					</div>
-				</form>
-				<div id="geoStatus" class="alert alert-info" style="display:none;"></div>
-				@DailyPrices(summary, t)
-			</div>
-		</div>
-		<!-- Translation data for JavaScript -->
-		<div id="translations" style="display:none;"
-			data-geolocation-not-supported={ t.GeolocationNotSupported }
-			data-requesting-location={ t.RequestingLocation }
-			data-location-found={ t.LocationFound }
-			data-permission-denied={ t.PermissionDenied }
-			data-location-unavailable={ t.LocationUnavailable }
-			data-location-timeout={ t.LocationTimeout }
-			data-unknown-error={ t.UnknownError }>
-		</div>
-		<script>
-			document.addEventListener('DOMContentLoaded', function() {
-				const geolocateBtn = document.getElementById('geolocateBtn');
-				const geoStatus = document.getElementById('geoStatus');
-				const locationInput = document.getElementById('location');
-				const latInput = document.getElementById('latitude');
-				const lngInput = document.getElementById('longitude');
-				const searchForm = document.getElementById('searchForm');
-				const translations = document.getElementById('translations');
-
-				// Check if geolocation is supported
-				if (!navigator.geolocation) {
-					geolocateBtn.disabled = true;
-					geolocateBtn.textContent = translations.dataset.geolocationNotSupported;
-					return;
-				}
-
-				geolocateBtn.addEventListener('click', function(e) {
-					e.preventDefault();
-
-					geoStatus.style.display = 'block';
-					geoStatus.textContent = translations.dataset.requestingLocation;
-
-					navigator.geolocation.getCurrentPosition(
-						// Success callback
-						function(position) {
-							const lat = position.coords.latitude;
-							const lng = position.coords.longitude;
-
-							// Set the values in the hidden fields
-							latInput.value = lat;
-							lngInput.value = lng;
-
-							// Clear the location input since we're using coordinates
-							locationInput.value = '';
-
-							geoStatus.textContent = translations.dataset.locationFound;
-
-							// Submit the form
-							searchForm.submit();
-						},
-						// Error callback
-						function(error) {
-							geoStatus.className = 'alert alert-error';
-
-							switch(error.code) {
-								case error.PERMISSION_DENIED:
-									geoStatus.textContent = translations.dataset.permissionDenied;
-									break;
-								case error.POSITION_UNAVAILABLE:
-									geoStatus.textContent = translations.dataset.locationUnavailable;
-									break;
-								case error.TIMEOUT:
-									geoStatus.textContent = translations.dataset.locationTimeout;
-									break;
-								default:
-									geoStatus.textContent = translations.dataset.unknownError;
-									break;
-							}
-						},
-						// Options
-						{
-							enableHighAccuracy: true,
-							timeout: 5000,
-							maximumAge: 0
-						}
-					);
-				});
-			});
-		</script>
+		<h1 class="visually-hidden">{ t.HomeHeading }</h1>
+		@SearchForm(SearchQuery{}, t)
+		@DailyPrices(summary, t)
 	}
 }

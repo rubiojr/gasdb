@@ -49,7 +49,7 @@ func TestResultsMapRendering(t *testing.T) {
 		t.Run(lang, func(t *testing.T) {
 			tr := translations.GetTranslations(lang)
 			var output strings.Builder
-			require.NoError(t, templates.ResultsPage(stations, "query", "", 41.45, 2.2, 5, nil, nil, resultsMap, tr).Render(context.Background(), &output))
+			require.NoError(t, templates.ResultsPage(stations, templates.SearchQuery{Location: "query", Lat: 41.45, Lng: 2.2, RadiusKM: 5}, "", nil, nil, resultsMap, tr).Render(context.Background(), &output))
 			page := output.String()
 			// Without JavaScript, the toggle stays hidden.
 			assert.Contains(t, page, `aria-controls="results-map" aria-expanded="false" hidden>`+tr.ShowMapButton+`</button>`)
@@ -75,7 +75,7 @@ func TestResultsMapRendering(t *testing.T) {
 		})
 	}
 	var output strings.Builder
-	require.NoError(t, templates.ResultsPage(nil, "query", "", 41, 2, 5, nil, nil, templates.ResultsMap{}, translations.GetEnglishTranslations()).Render(context.Background(), &output))
+	require.NoError(t, templates.ResultsPage(nil, templates.SearchQuery{Location: "query", Lat: 41, Lng: 2, RadiusKM: 5}, "", nil, nil, templates.ResultsMap{}, translations.GetEnglishTranslations()).Render(context.Background(), &output))
 	assert.NotContains(t, output.String(), `id="results-map`, "empty results have no map")
 	assert.NotContains(t, output.String(), "maplibre-gl", "empty results don't reference MapLibre")
 }

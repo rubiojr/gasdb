@@ -4,57 +4,69 @@ import (
 	"fmt"
 	"github.com/rubiojr/gasdb/_server/internal/pricesummary"
 	"github.com/rubiojr/gasdb/_server/translations"
-	"strings"
 )
 
+// ProvincePrices lists the extreme province averages of each fuel. Without
+// JavaScript every fuel is listed; with it, the fuel buttons pick one.
 templ ProvincePrices(rankings pricesummary.ProvinceRankings, t translations.Translations) {
 	<section id="province-rankings" class="province-rankings" aria-labelledby="province-heading">
-		<h3 id="province-heading">{ t.ProvincesTitle }</h3>
-		<p class="province-description text-muted">{ t.ProvincePricesDescription }</p>
-		<div id="province-controls" class="province-controls" hidden>
-			<label for="province-fuel">{ t.FuelLabel }</label>
-			<select id="province-fuel" class="form-control">
-				<option value="gasolina95">{ strings.TrimSuffix(t.Gasoline95, ":") }</option>
-				<option value="gasolina98">{ strings.TrimSuffix(t.Gasoline98, ":") }</option>
-				<option value="gasoleo">{ strings.TrimSuffix(t.Diesel, ":") }</option>
-				<option value="gasoleoPremium">{ strings.TrimSuffix(t.PremiumDiesel, ":") }</option>
-			</select>
+		<div class="section-head mono-label">
+			<h3 id="province-heading">{ t.ProvincesTitle }</h3>
+			<span>€/L</span>
 		</div>
-		@ProvinceFuelPanel("gasolina95", t.Gasoline95, rankings.Gasoline95, t)
-		@ProvinceFuelPanel("gasolina98", t.Gasoline98, rankings.Gasoline98, t)
-		@ProvinceFuelPanel("gasoleo", t.Diesel, rankings.Diesel, t)
-		@ProvinceFuelPanel("gasoleoPremium", t.PremiumDiesel, rankings.PremiumDiesel, t)
+		<p class="province-description text-muted">{ t.ProvincePricesDescription }</p>
+		<div id="province-controls" class="fuel-switch" role="group" aria-label={ t.FuelLabel } hidden>
+			for i, fuel := range fuelOptions(t) {
+				<button
+					type="button"
+					class={ "fuel-btn", "fuel-" + fuel.Key }
+					data-fuel={ fuel.Key }
+					aria-pressed={ fmt.Sprint(i == 0) }
+					aria-label={ fuel.Label }
+				>{ fuel.Short }</button>
+			}
+		</div>
+		@ProvinceFuelPanel(FuelGasoline95, t.Gasoline95, rankings.Gasoline95, t)
+		@ProvinceFuelPanel(FuelGasoline98, t.Gasoline98, rankings.Gasoline98, t)
+		@ProvinceFuelPanel(FuelDiesel, t.Diesel, rankings.Diesel, t)
+		@ProvinceFuelPanel(FuelPremiumDiesel, t.PremiumDiesel, rankings.PremiumDiesel, t)
 	</section>
 	<script>
 		(function() {
 			const rankings = document.getElementById('province-rankings');
-			const select = document.getElementById('province-fuel');
-			function update() {
+			const controls = document.getElementById('province-controls');
+			function show(fuel) {
 				rankings.querySelectorAll('[data-province-fuel]').forEach(function(panel) {
-					panel.hidden = panel.dataset.provinceFuel !== select.value;
+					panel.hidden = panel.dataset.provinceFuel !== fuel;
+				});
+				controls.querySelectorAll('[data-fuel]').forEach(function(button) {
+					button.setAttribute('aria-pressed', String(button.dataset.fuel === fuel));
 				});
 			}
-			select.addEventListener('change', update);
+			controls.addEventListener('click', function(event) {
+				const button = event.target.closest('[data-fuel]');
+				if (button) show(button.dataset.fuel);
+			});
 			rankings.dataset.enhanced = 'true';
-			update();
-			document.getElementById('province-controls').hidden = false;
+			show(controls.querySelector('[aria-pressed="true"]').dataset.fuel);
+			controls.hidden = false;
 		})();
 	</script>
 }
 
 templ ProvinceFuelPanel(fuel, label string, ranking pricesummary.ProvinceRanking, t translations.Translations) {
 	<div class="province-panel" data-province-fuel={ fuel }>
-		<h4 class="province-fuel-heading">{ strings.TrimSuffix(label, ":") }</h4>
+		<h4 class="province-fuel-heading">{ fuelLabel(label) }</h4>
 		if len(ranking.Cheapest) == 0 {
 			<p class="text-muted">{ t.ProvincePricesUnavailable }</p>
 		} else {
 			<div class="province-groups">
 				<div class="province-group province-cheapest">
-					<h4>{ t.CheapestProvinces }</h4>
+					<h4 class="mono-label">▼ { t.CheapestProvinces }</h4>
 					@ProvincePriceList(ranking.Cheapest, t)
 				</div>
 				<div class="province-group province-expensive">
-					<h4>{ t.MostExpensiveProvinces }</h4>
+					<h4 class="mono-label">▲ { t.MostExpensiveProvinces }</h4>
 					@ProvincePriceList(ranking.MostExpensive, t)
 				</div>
 			</div>
@@ -66,9 +78,9 @@ templ ProvincePriceList(provinces []pricesummary.ProvincePrice, t translations.T
 	<ol class="province-list">
 		for _, province := range provinces {
 			<li>
-				<span class="province-name">{ province.Province }</span>
-				<div class="province-price-data">
-					<strong class="province-amount">{ fmt.Sprintf("%.3f €", province.Average) }</strong>
+				<span class="province-name">{ provinceName(province.Province) }</span>
+				<span class="province-price-data">
+					<strong class="province-amount">{ decimal(province.Average, 3, t) } €</strong>
 					<small class="province-stations">
 						if province.Count == 1 {
 							{ t.OneStation }
@@ -76,7 +88,7 @@ templ ProvincePriceList(provinces []pricesummary.ProvincePrice, t translations.T
 							{ fmt.Sprintf(t.StationCount, province.Count) }
 						}
 					</small>
-				</div>
+				</span>
 			</li>
 		}
 	</ol>
