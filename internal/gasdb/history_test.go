@@ -3,8 +3,6 @@ package gasdb
 import (
 	"context"
 	"encoding/json"
-	"io"
-	"log/slog"
 	"net/http"
 	"path/filepath"
 	"testing"
@@ -122,11 +120,7 @@ func TestBackfillHistoryStopsOnRateLimit(t *testing.T) {
 
 func openHistoryTestStorage(t *testing.T) *Storage {
 	t.Helper()
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	storage, err := NewStorage(t.Context(), filepath.Join(t.TempDir(), "prices.db"), logger)
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, storage.Close()) })
-	return storage
+	return openTestStorageAt(t, filepath.Join(t.TempDir(), "prices.db"))
 }
 
 func historyTestPrices(price string) *api.GasStationList {

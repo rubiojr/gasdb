@@ -368,6 +368,10 @@ func (s *Storage) CreateHistoricPricesTable(ctx context.Context) error {
 		return fmt.Errorf("error creating historic_prices table: %w", err)
 	}
 
+	if err := s.renameLegacyHistoricColumns(ctx); err != nil {
+		return fmt.Errorf("error migrating historic_prices columns: %w", err)
+	}
+
 	return nil
 }
 
