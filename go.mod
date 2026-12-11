@@ -2,6 +2,8 @@ module github.com/rubiojr/gasdb
 
 go 1.27
 
+toolchain go1.27.5
+
 require (
 	github.com/muesli/gominatim v0.1.0
 	github.com/ncruces/go-sqlite3 v0.27.1
@@ -18,7 +20,7 @@ require (
 	github.com/tetratelabs/wazero v1.9.0 // indirect
 	github.com/xrash/smetrics v0.0.0-20240521201337-686a1a2994c1 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/net v0.60.0 // indirect
-	golang.org/x/sys v0.48.0 // indirect
-	golang.org/x/text v0.42.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/text v0.44.0 // indirect
 )
